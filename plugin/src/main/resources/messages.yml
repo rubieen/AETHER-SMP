@@ -1,0 +1,60 @@
+# ============================================================
+# AETHER SMP - Nachrichten (MiniMessage-Format)
+# ============================================================
+
+prefix: "<dark_gray>[<gradient:#63E6FF:#D9C589>AETHER</gradient><dark_gray>] <gray>"
+
+general:
+  player-only: "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden."
+  no-permission: "<red>Du hast keine Berechtigung für diese Aktion."
+  player-not-found: "<red>Spieler <white>{player}</white> wurde nicht gefunden."
+  invalid-number: "<red>Bitte gib eine gültige Zahl an."
+  reloaded: "<green>AetherSMP-Konfigurationen wurden erfolgreich neu geladen."
+
+artifact:
+  none-selected: "<yellow>Du besitzt noch kein Artefakt. Nutze <aqua>/artifact select</aqua>."
+  already-selected: "<red>Du besitzt bereits das <gold>{artifact}</gold>. Ein kostenloser Wechsel ist nicht erlaubt."
+  switch-disabled: "<red>Der Wechsel von Artefakten ist auf diesem Server deaktiviert."
+  switch-cooldown: "<red>Du kannst dein Artefakt erst wieder in <white>{time}</white> wechseln."
+  switch-missing-shards: "<red>Zum Wechseln benötigst du <aqua>{amount}x Aether-Splitter</aqua>."
+  selected: "<green>Du hast das <gradient:{color1}:{color2}><bold>{artifact}</bold></gradient> gewählt! Nutze <aqua>/artifact</aqua> für Details."
+  given-admin: "<green>Du hast <white>{player}</white> das <gold>{artifact}</gold> verliehen."
+  received-admin: "<green>Ein Administrator hat dir das <gold>{artifact}</gold> verliehen."
+  reset-admin: "<yellow>Das Artefakt-Profil von <white>{player}</white> wurde zurückgesetzt."
+  invalid-type: "<red>Unbekanntes Artefakt. Gültig: INFERNO, TIDAL, VERDANT, VOLT, UMBRA, SOLIS."
+
+ability:
+  locked: "<red>Diese Fähigkeit wird erst auf <gold>Level {level} ({title})</gold> freigeschaltet."
+  cooldown: "<yellow>{ability} ist noch <white>{seconds}s</white> abgeklingt."
+  not-enough-energy: "<red>Nicht genug Energie! Benötigt: <aqua>{required}</aqua>, Aktuell: <white>{current}</white>."
+  blocked-safezone: "<red>Fähigkeiten können in dieser geschützten Region nicht eingesetzt werden."
+  blocked-pvp: "<red>Offensive Fähigkeiten gegen Spieler sind hier deaktiviert (PvP aus)."
+  cast-success: "<gray>Fähigkeit aktiviert: <gold>{ability}</gold> <dark_gray>(<aqua>-{cost} Energie</aqua>)"
+  invalid-target: "<yellow>Kein gültiger sicherer Zielpunkt gefunden."
+
+energy:
+  status: "<gray>Deine Artefakt-Energie: <aqua>{current}</aqua>/<white>{max}</white>"
+  full-cannot-use-core: "<yellow>Deine Artefakt-Energie ist bereits vollständig gefüllt."
+  core-used: "<green>Energiekern absorbiert! <aqua>+{amount} Energie</aqua> <gray>({current}/{max})"
+  set-admin: "<green>Energie von <white>{player}</white> auf <aqua>{amount}</aqua> gesetzt."
+  add-admin: "<green><white>{player}</white> hat <aqua>{amount}</aqua> Energie erhalten."
+
+leveling:
+  already-max: "<gold>Dein Artefakt hat bereits das Maximallevel (Level 5 – MEISTER) erreicht!"
+  missing-xp: "<red>Dir fehlen noch <aqua>{missing} Artefakt-XP</aqua>."
+  missing-materials: "<red>Es fehlen benötigte Materialien: <white>{materials}</white>"
+  upgraded: "<gradient:#63E6FF:#D9C589><bold>AUFSTIEG!</bold></gradient> <gray>Dein Artefakt ist nun <gold>Level {level} – {title}</gold>!"
+  set-admin: "<green>Artefakt-Level von <white>{player}</white> auf <gold>{level}</gold> gesetzt."
+
+item:
+  forged-removed: "<red>Ein ungültiges oder manipuliertes Aether-Item wurde erkannt und entfernt."
+  no-craft-abuse: "<red>Aether-Artefakte und Relikte können nicht in Werkbänken oder Ambossen verändert werden."
+
+quest:
+  completed: "<gradient:#38B86D:#F5D042><bold>QUEST ABGESCHLOSSEN!</bold></gradient> <white>{quest}</white> <gray>– Belohnungen erhalten!"
+
+event:
+  already-running: "<red>Es läuft bereits ein aktives Event (<gold>{event}</gold>)."
+  none-running: "<yellow>Aktuell läuft kein Aether-Event."
+  started: "<gradient:#63E6FF:#8E5BFF><bold>AETHER-EVENT GESTARTET:</bold></gradient> <gold>{event}</gold> <gray>– {description}"
+  ended: "<gradient:#63E6FF:#8E5BFF><bold>EVENT BEENDET:</bold></gradient> <gold>{event}</gold> <gray>– Danke fürs Teilnehmen!"

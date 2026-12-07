@@ -1,0 +1,54 @@
+name: AetherSMP
+version: '${project.version}'
+main: de.aethersmp.core.AetherSMP
+api-version: '26.2'
+authors:
+  - AetherSMP
+description: '${project.description}'
+
+commands:
+  artifact:
+    description: Öffnet das Artefakt-Hauptmenü oder Unterbefehle.
+    usage: /artifact [info|select|abilities|upgrade]
+    permission: aether.player
+  energy:
+    description: Zeigt aktuelle Artefakt-Energie oder die Energie-Rangliste.
+    usage: /energy [top]
+    permission: aether.player
+  aether:
+    description: Quests, Statistiken und Admin-Verwaltung für AetherSMP.
+    usage: /aether <quests|stats|admin>
+    permission: aether.player
+
+permissions:
+  aether.player:
+    description: Grundlegende Spielerbefehle für AetherSMP.
+    default: true
+  aether.admin:
+    description: Vollzugriff auf alle AetherSMP-Adminbefehle.
+    default: op
+    children:
+      aether.admin.give: true
+      aether.admin.energy: true
+      aether.admin.level: true
+      aether.admin.reset: true
+      aether.admin.reload: true
+      aether.admin.event: true
+  aether.admin.give:
+    description: Artefakte und Materialien an Spieler vergeben.
+    default: op
+  aether.admin.energy:
+    description: Energie von Spielern setzen oder hinzufügen.
+    default: op
+  aether.admin.level:
+    description: Artefakt-Level von Spielern anpassen.
+    default: op
+  aether.admin.reset:
+    description: Artefakt-Profil eines Spielers zurücksetzen.
+    default: op
+  aether.admin.reload:
+    description: Konfigurationen neu laden.
+    default: op
+  aether.admin.event:
+    description: Server-Events starten und verwalten.
+    default: op

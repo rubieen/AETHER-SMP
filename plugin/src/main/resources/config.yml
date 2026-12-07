@@ -1,0 +1,106 @@
+# ============================================================
+# AETHER SMP - Hauptkonfiguration
+# Zielversion: Paper 26.2 (Java 25)
+# ============================================================
+
+minecraft-target-version: "26.2"
+
+storage:
+  # Unterstützt: sqlite (empfohlen) oder yaml
+  type: sqlite
+  sqlite-file: "aether_data.db"
+  autosave-interval-seconds: 120
+
+selection:
+  # FIRST_JOIN_GUI: Spieler wählt beim ersten Beitritt über das Auswahl-GUI
+  # ADMIN_ONLY: Nur Admins vergeben Artefakte via /aether admin give
+  mode: FIRST_JOIN_GUI
+  # Ob Spieler über /artifact select gegen Kosten wechseln dürfen
+  allow-switch: false
+  switch-cooldown-hours: 72
+  switch-cost-shards: 10
+
+energy:
+  max-energy: 100.0
+  starting-energy: 50.0
+  regen:
+    interval-seconds: 5
+    amount: 1.5
+  core-item:
+    restore-amount: 35.0
+  display:
+    actionbar-on-hold: true
+    actionbar-on-change-seconds: 4
+    bossbar-enabled-by-default: false
+  sources:
+    mob-kill:
+      default-energy: 3.0
+      default-xp: 12
+      special-mobs:
+        BLAZE:
+          energy: 6.0
+          xp: 22
+        ENDERMAN:
+          energy: 6.0
+          xp: 24
+        WITHER_SKELETON:
+          energy: 8.0
+          xp: 30
+        RAVAGER:
+          energy: 12.0
+          xp: 45
+        WARDEN:
+          energy: 35.0
+          xp: 120
+        ENDER_DRAGON:
+          energy: 60.0
+          xp: 200
+        WITHER:
+          energy: 50.0
+          xp: 180
+    pvp:
+      enabled: false
+      energy: 15.0
+      xp: 35
+      anti-farm-seconds: 600
+    exploration:
+      biome-discovery-energy: 12.0
+      biome-discovery-xp: 45
+
+abilities:
+  trigger:
+    right-click-artifact: true
+    shift-right-click-ultimate: true
+    swap-hand-casts-active: false
+  tick-interval-ticks: 20
+
+protection:
+  respect-world-pvp: true
+  spawn-protection-radius: 16
+  # Optionale sichere Regionen ohne PvP- oder Offensiv-Fähigkeiten
+  safe-zones:
+    spawn_sanctuary:
+      world: "world"
+      min-x: -24
+      min-y: -64
+      min-z: -24
+      max-x: 24
+      max-y: 320
+      max-z: 24
+
+resourcepack:
+  enabled: true
+  url: "https://github.com/rubieen/AETHER-SMP/releases/download/v1.0.0/AETHER-Resourcepack.zip"
+  sha1: "b91015321c3a14f0156e399a34fd573ffa409ba8"
+  required: false
+  prompt: "<gradient:#63E6FF:#D9C589>AetherSMP Resourcepack</gradient> <gray>– Empfohlen für alle Artefakt-Texturen & Symbole.</gray>"
+
+events:
+  auto-start-enabled: false
+  auto-start-interval-minutes: 90
+  duration-seconds:
+    AETHER_INVASION: 240
+    CRYSTAL_RUSH: 300
+    ANCIENT_TEMPLE: 300
+    AETHER_BOSS: 360
+    ARTIFACT_TOURNAMENT: 300

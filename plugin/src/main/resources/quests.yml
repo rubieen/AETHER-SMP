@@ -1,0 +1,66 @@
+# ============================================================
+# AETHER SMP - Quests
+# ============================================================
+
+quests:
+  mob_hunt_starter:
+    name: "Wächter der Nacht"
+    description: "Besiege 15 feindliche Kreaturen in der Wildnis."
+    type: KILL_MOBS
+    target-amount: 15
+    target-key: "ANY_HOSTILE"
+    rewards:
+      xp: 90
+      energy: 20.0
+      items:
+        AETHER_SHARD: 2
+
+  ember_slayer:
+    name: "Unterwelt-Prüfung"
+    description: "Besiege 5 Lohen oder Wither-Skelette."
+    type: KILL_MOBS
+    target-amount: 5
+    target-key: "BLAZE,WITHER_SKELETON"
+    rewards:
+      xp: 160
+      energy: 30.0
+      items:
+        AETHER_SHARD: 3
+        ANCIENT_RUNE: 1
+
+  crystal_gatherer:
+    name: "Kristallsucher"
+    description: "Sammle 16 Amethystscherben oder Diamanten beim Abbau."
+    type: COLLECT_MATERIALS
+    target-amount: 16
+    target-key: "AMETHYST_SHARD,DIAMOND"
+    rewards:
+      xp: 120
+      energy: 25.0
+      items:
+        AETHER_SHARD: 3
+
+  world_explorer:
+    name: "Pfadfinder des Aethers"
+    description: "Entdecke 3 verschiedene Biome bei deinen Reisen."
+    type: EXPLORE_BIOMES
+    target-amount: 3
+    target-key: "ANY_BIOME"
+    rewards:
+      xp: 140
+      energy: 25.0
+      items:
+        ANCIENT_RUNE: 1
+
+  daily_survival:
+    name: "Tägliche Prüfung"
+    description: "Besiege 10 beliebige Monster für tägliche Artefakt-Energie."
+    type: DAILY_TASK
+    target-amount: 10
+    target-key: "ANY_HOSTILE"
+    rewards:
+      xp: 100
+      energy: 35.0
+      items:
+        AETHER_SHARD: 2
+        ENERGY_CORE: 1

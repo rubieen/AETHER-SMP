@@ -1,0 +1,101 @@
+# ============================================================
+# AETHER SMP - Artefakt- & Level-Konfiguration
+# ============================================================
+
+levels:
+  1:
+    title: "ERWACHT"
+    required-xp: 0
+    materials: {}
+    summary: "Schaltet das Artefakt und seine passive Grundfähigkeit frei."
+  2:
+    title: "ERFAHREN"
+    required-xp: 150
+    materials:
+      AETHER_SHARD: 4
+    summary: "Schaltet Aktiv 1 (Grundfähigkeit) frei."
+  3:
+    title: "VERSTÄRKT"
+    required-xp: 450
+    materials:
+      AETHER_SHARD: 8
+      ANCIENT_RUNE: 2
+    summary: "Verstärkt die passive Fähigkeit und reduziert Energiekosten um 10%."
+  4:
+    title: "ERWECKT"
+    required-xp: 1000
+    materials:
+      AETHER_SHARD: 14
+      ANCIENT_RUNE: 4
+      RELIC_FRAGMENT: 1
+    summary: "Erhöht Fähigkeiten-Stärke um 20% und verkürzt Abklingzeiten um 15%."
+  5:
+    title: "MEISTER"
+    required-xp: 2200
+    materials:
+      AETHER_SHARD: 24
+      ANCIENT_RUNE: 8
+      RELIC_FRAGMENT: 3
+    summary: "Schaltet die Ultimate-Fähigkeit frei."
+
+artifacts:
+  INFERNO:
+    display-name: "Inferno-Artefakt"
+    element: "Feuer"
+    primary-color: "#E85D2A"
+    secondary-color: "#F5B841"
+    model-id: "inferno_artifact"
+    description:
+      - "Geschmiedet aus urzeitlicher Glut im Kern des Aethers."
+      - "Verleiht Hitzeresistenz, explosive Feuerstöße"
+      - "und einen verheerenden Flammenausbruch."
+  TIDAL:
+    display-name: "Tidal-Artefakt"
+    element: "Wasser"
+    primary-color: "#22A7D9"
+    secondary-color: "#7AF2FF"
+    model-id: "tidal_artifact"
+    description:
+      - "Ein Tiefsee-Relikt voller gebändigter Gezeitenkraft."
+      - "Verleiht Meeresagilität, gezielte Wasserimpulse"
+      - "und die Macht des entfesselten Tsunamis."
+  VERDANT:
+    display-name: "Verdant-Artefakt"
+    element: "Natur"
+    primary-color: "#38B86D"
+    secondary-color: "#A7F070"
+    model-id: "verdant_artifact"
+    description:
+      - "Ein lebender Smaragdkern durchwoben von uralten Ranken."
+      - "Schenkt natürliche Regeneration, Wurzelfallen"
+      - "und einen heilenden Natursegen für Verbündete."
+  VOLT:
+    display-name: "Volt-Artefakt"
+    element: "Blitz"
+    primary-color: "#8E5BFF"
+    secondary-color: "#D8F6FF"
+    model-id: "volt_artifact"
+    description:
+      - "Ein geladenes Sturmprisma voller elektrischer Arkana."
+      - "Gewährt Agilität, blitzschnelle Vorstöße"
+      - "und ein fokussiertes Gewitter."
+  UMBRA:
+    display-name: "Umbra-Artefakt"
+    element: "Schatten"
+    primary-color: "#7A3EC8"
+    secondary-color: "#D46BFF"
+    model-id: "umbra_artifact"
+    description:
+      - "Ein Mondsichel-Relikt aus dem Zwielicht des Aethers."
+      - "Mildert Stürze, verhüllt dich im Schattenmantel"
+      - "und reißt einen kurzen Schattenriss durch den Raum."
+  SOLIS:
+    display-name: "Solis-Artefakt"
+    element: "Licht"
+    primary-color: "#F5D042"
+    secondary-color: "#FFF6CC"
+    model-id: "solis_artifact"
+    description:
+      - "Ein strahlendes Astrolabium der ersten Morgensonne."
+      - "Durchdringt die Dunkelheit, blendet Feinde"
+      - "und erschafft eine schützende Sonnenaura."
