@@ -1,26 +1,53 @@
 # ============================================================
-# AETHER SMP - Fähigkeiten & Balancing-Konfiguration
+# AETHER SMP - Gem-Fähigkeiten & Balancing (Nur Cooldown, keine Energiekosten)
 # ============================================================
 
 scaling:
-  level3-energy-cost-multiplier: 0.90
+  level3-cooldown-multiplier: 0.90
   level4-power-multiplier: 1.20
   level4-cooldown-multiplier: 0.85
 
 artifacts:
+  DASH:
+    passive:
+      name: "Doppelsprung"
+      description: "Drücke in der Luft erneut die Sprungtaste für einen Doppelsprung; mildert leichten Fallschaden."
+      upward-velocity: 0.58
+      level3-upward-velocity: 0.66
+      forward-boost: 0.36
+      safe-fall-seconds: 3
+      fall-damage-reduction: 0.35
+      level3-fall-damage-reduction: 0.50
+    active1:
+      name: "Wind-Dash"
+      description: "Katapultiert dich mit einem kraftvollen Windstoß nach vorne."
+      cooldown-seconds: 6
+      dash-power: 1.55
+      vertical-boost: 0.25
+      safe-fall-seconds: 3
+      particles: 26
+    ultimate:
+      name: "Orkansprung"
+      description: "Stößt nahe Gegner mit einer Druckwelle weg, katapultiert dich nach vorne und lädt den Doppelsprung neu."
+      cooldown-seconds: 35
+      range: 6.0
+      knockback: 1.45
+      damage: 6.5
+      dash-power: 1.75
+      vertical-boost: 0.65
+      safe-fall-seconds: 5
+      particles: 70
+
   INFERNO:
     passive:
       name: "Glutpanzer"
       description: "Begrenzter Schutz vor Feuer- und Lavaschaden."
-      # Reduziert Feuer-/Lavaschaden um diesen Anteil (0.0 - 0.85)
       fire-damage-reduction: 0.45
       level3-fire-damage-reduction: 0.65
-      # Optional kurzer Feuerresistenz-Tick in Sekunden (0 = nur Schadensreduktion)
       fire-resistance-seconds: 0
     active1:
       name: "Feuerwelle"
       description: "Sendet eine kontrollierte Feuerwelle in Blickrichtung, die Ziele zurückdrängt und kurz entzündet."
-      energy-cost: 15.0
       cooldown-seconds: 12
       range: 7.5
       knockback: 0.95
@@ -30,7 +57,6 @@ artifacts:
     ultimate:
       name: "Flammenausbruch"
       description: "Entfesselt eine kreisförmige Explosion aus Aether-Flammen um dich herum."
-      energy-cost: 60.0
       cooldown-seconds: 45
       range: 6.5
       knockback: 1.35
@@ -48,7 +74,6 @@ artifacts:
     active1:
       name: "Wasserstoß"
       description: "Feuert einen gezielten Wasserimpuls ab, der Gegner zurückstößt und kurz verlangsamt."
-      energy-cost: 15.0
       cooldown-seconds: 11
       range: 9.0
       knockback: 1.25
@@ -58,7 +83,6 @@ artifacts:
     ultimate:
       name: "Tsunami"
       description: "Beschwört eine rollende Flutwelle, die Gegner im Bereich erfasst und wegdrückt."
-      energy-cost: 60.0
       cooldown-seconds: 45
       range: 7.5
       knockback: 1.6
@@ -77,7 +101,6 @@ artifacts:
     active1:
       name: "Wurzelfalle"
       description: "Lässt Ranken im Zielbereich sprießen und verlangsamt nahe Gegner."
-      energy-cost: 15.0
       cooldown-seconds: 13
       range: 6.5
       duration-seconds: 4
@@ -87,7 +110,6 @@ artifacts:
     ultimate:
       name: "Natursegen"
       description: "Heilt und stärkt dich sowie nahe Verbündete mit einem schützenden Pflanzenfeld."
-      energy-cost: 60.0
       cooldown-seconds: 48
       range: 7.0
       duration-seconds: 8
@@ -102,22 +124,18 @@ artifacts:
       description: "Dezenter Geschwindigkeitsvorteil ohne unbegrenztes Stapeln."
       speed-amplifier: 0
       level3-speed-amplifier: 0
-      # Verhindert Stapeln mit bestehenden Speed-Effekten
       prevent-stacking-above-amplifier: 1
     active1:
-      name: "Blitzsprung"
-      description: "Katapultiert dich kontrolliert nach vorne und entlädt am Landepunkt einen Funkenstoß."
-      energy-cost: 15.0
+      name: "Kettenfunken"
+      description: "Entlädt einen fokussierten Blitzbogen nach vorne, der Ziele schockt und kurz verlangsamt."
       cooldown-seconds: 10
-      dash-power: 1.25
-      vertical-boost: 0.35
-      impact-range: 3.5
-      damage: 3.5
-      particles: 28
+      range: 8.5
+      slow-seconds: 2
+      damage: 4.5
+      particles: 30
     ultimate:
       name: "Gewitter"
       description: "Ruft ein lokal begrenztes Sturmgewitter mit visuellen Blitzen und Flächenschaden."
-      energy-cost: 60.0
       cooldown-seconds: 45
       range: 7.0
       strike-count: 3
@@ -133,7 +151,6 @@ artifacts:
     active1:
       name: "Schattenmantel"
       description: "Hüllt dich kurzzeitig in Dunkelheit mit begrenzter Unsichtbarkeit und erhöhtem Tempo."
-      energy-cost: 20.0
       cooldown-seconds: 18
       duration-seconds: 5
       speed-amplifier: 0
@@ -141,7 +158,6 @@ artifacts:
     ultimate:
       name: "Schattenriss"
       description: "Teleportiert dich sicher über eine begrenzte Sichtlinie durch die Schatten."
-      energy-cost: 60.0
       cooldown-seconds: 40
       max-range: 14.0
       particles: 55
@@ -155,7 +171,6 @@ artifacts:
     active1:
       name: "Lichtimpuls"
       description: "Sendet eine helle Lichtwelle aus, die nahe Gegner blendet und leicht zurückstößt."
-      energy-cost: 15.0
       cooldown-seconds: 13
       range: 6.5
       blindness-seconds: 3
@@ -166,7 +181,6 @@ artifacts:
     ultimate:
       name: "Sonnenaura"
       description: "Erschafft eine leuchtende Schutz- und Stärkungsaura für dich und Verbündete."
-      energy-cost: 60.0
       cooldown-seconds: 50
       range: 7.0
       duration-seconds: 8

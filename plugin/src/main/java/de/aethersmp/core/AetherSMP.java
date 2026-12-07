@@ -63,7 +63,7 @@ public final class AetherSMP extends JavaPlugin {
         this.levelingManager = new LevelingManager(this, configManager, playerDataManager, artifactManager, itemManager);
         this.protectionChecker = new ProtectionChecker(configManager);
         this.abilityManager = new AbilityManager(this, configManager, playerDataManager, energyManager, itemManager, protectionChecker);
-        this.questManager = new QuestManager(this, configManager, playerDataManager, energyManager, levelingManager, itemManager);
+        this.questManager = new QuestManager(this, configManager, playerDataManager, energyManager, itemManager);
         this.eventManager = new EventManager(this, configManager, energyManager, levelingManager, itemManager);
         this.guiManager = new GuiManager(
                 configManager,
@@ -103,11 +103,11 @@ public final class AetherSMP extends JavaPlugin {
     private void registerListeners() {
         PluginManager pm = Bukkit.getPluginManager();
         pm.registerEvents(new PlayerConnectionListener(
-                this, configManager, playerDataManager, artifactManager, levelingManager, energyManager, itemManager, guiManager
+                this, configManager, playerDataManager, artifactManager, levelingManager, energyManager, abilityManager, itemManager, guiManager
         ), this);
         pm.registerEvents(new GuiListener(guiManager, itemManager), this);
         pm.registerEvents(new AbilityInteractListener(configManager, itemManager, abilityManager, energyManager), this);
-        pm.registerEvents(new ProgressionListener(configManager, playerDataManager, energyManager, levelingManager, questManager, eventManager), this);
+        pm.registerEvents(new ProgressionListener(configManager, playerDataManager, energyManager, abilityManager, questManager, eventManager), this);
         pm.registerEvents(new ItemProtectionListener(configManager, itemManager), this);
     }
 

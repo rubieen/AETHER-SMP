@@ -46,6 +46,10 @@ class ConfigurationIntegrityTest {
                 ConfigurationSection abSec = abilities.getConfigurationSection("artifacts." + type.name() + "." + slot.getConfigKey());
                 assertNotNull(abSec, "Fehlende Fähigkeit " + slot + " für " + type);
                 assertNotNull(abSec.getString("name"));
+                if (slot != AbilitySlot.PASSIVE) {
+                    assertTrue(abSec.getDouble("cooldown-seconds", 0.0) > 0.0, "Fehlende Abklingzeit für " + type + "." + slot);
+                    assertFalse(abSec.contains("energy-cost"), "Fähigkeit darf keine Energiekosten besitzen: " + type + "." + slot);
+                }
             }
         }
     }

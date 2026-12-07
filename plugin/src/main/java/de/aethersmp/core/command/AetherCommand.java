@@ -25,6 +25,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -113,18 +114,20 @@ public final class AetherCommand implements CommandExecutor, TabCompleter {
 
     private void sendStats(Player player) {
         PlayerProfile profile = playerDataManager.getProfile(player);
-        player.sendMessage(configManager.parse("<gradient:#63E6FF:#D9C589><bold>=== DEINE AETHER STATISTIK ===</bold></gradient>"));
+        player.sendMessage(configManager.parse("<gradient:#63E6FF:#D9C589><bold>=== DEINE AETHER GEM-STATISTIK ===</bold></gradient>"));
         if (profile.hasArtifact()) {
             ArtifactDefinition def = artifactManager.getDefinition(profile.getArtifact());
             LevelRequirement req = levelingManager.getRequirement(profile.getLevel());
-            player.sendMessage(configManager.parse("<gray>Artefakt: <gold>" + def.displayName() + " <dark_gray>(" + def.element() + ")"));
+            player.sendMessage(configManager.parse("<gray>Gem: <gold>" + def.displayName() + " <dark_gray>(" + def.element() + ")"));
             player.sendMessage(configManager.parse("<gray>Stufe: <gold>" + profile.getLevel() + " – " + req.title()));
         } else {
-            player.sendMessage(configManager.parse("<gray>Artefakt: <red>Noch keines gewählt"));
+            player.sendMessage(configManager.parse("<gray>Gem: <red>Noch keiner zugewiesen"));
         }
-        player.sendMessage(configManager.parse("<gray>Artefakt-XP: <gold>" + profile.getArtifactXp()));
-        player.sendMessage(configManager.parse("<gray>Energie: <aqua>" + String.format("%.0f", profile.getEnergy())
-                + "<dark_gray>/<white>" + String.format("%.0f", energyManager.getMaxEnergy())));
+        double nextTarget = profile.getLevel() < 5
+                ? levelingManager.getRequirement(profile.getLevel() + 1).requiredXp()
+                : energyManager.getMaxEnergy();
+        player.sendMessage(configManager.parse("<gray>Gem-Energie (Level): <aqua>" + String.format("%.0f", profile.getEnergy())
+                + "<dark_gray>/<white>" + String.format("%.0f", nextTarget)));
         player.sendMessage(configManager.parse("<gray>Abgeschlossene Quests: <green>" + profile.getCompletedQuests().size()));
         player.sendMessage(configManager.parse("<gray>Entdeckte Biome: <yellow>" + profile.getDiscoveredBiomes().size()));
     }
@@ -144,12 +147,20 @@ public final class AetherCommand implements CommandExecutor, TabCompleter {
             case "give" -> {
                 if (!hasAdminPerm(sender, "aether.admin.give")) return;
                 if (args.length < 4) {
-                    sender.sendMessage(configManager.parse("<red>Nutzung: /aether admin give <Spieler> <Artefakt>"));
+                    sender.sendMessage(configManager.parse("<red>Nutzung: /aether admin give <Spieler> <Gem|RANDOM>"));
                     return;
                 }
                 Player target = Bukkit.getPlayerExact(args[2]);
                 if (target == null) {
                     configManager.send(sender, "general.player-not-found", Map.of("player", args[2]));
+                    return;
+                }
+                if (args[3].equalsIgnoreCase("random")) {
+                    ArtifactType rolled = artifactManager.assignRandomArtifact(target);
+                    configManager.send(sender, "artifact.given-admin", Map.of(
+                            "player", target.getName(),
+                            "artifact", artifactManager.getDefinition(rolled).displayName()
+                    ));
                     return;
                 }
                 Optional<ArtifactType> typeOpt = ArtifactType.fromString(args[3]);
@@ -298,10 +309,10 @@ public final class AetherCommand implements CommandExecutor, TabCompleter {
 
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(configManager.parse("<gradient:#63E6FF:#D9C589><bold>=== AETHER SMP BEFEHLE ===</bold></gradient>"));
-        sender.sendMessage(configManager.parse("<aqua>/artifact <dark_gray>- <gray>Hauptmenü öffnen"));
-        sender.sendMessage(configManager.parse("<aqua>/energy [top|bar] <dark_gray>- <gray>Energie & Rangliste"));
+        sender.sendMessage(configManager.parse("<aqua>/gem <dark_gray>(oder /artifact) <dark_gray>- <gray>Gem-Hauptmenü öffnen"));
+        sender.sendMessage(configManager.parse("<aqua>/energy [top|bar] <dark_gray>- <gray>Gem-Energie & Rangliste"));
         sender.sendMessage(configManager.parse("<aqua>/aether quests <dark_gray>- <gray>Quests ansehen"));
-        sender.sendMessage(configManager.parse("<aqua>/aether stats <dark_gray>- <gray>Eigene Statistik"));
+        sender.sendMessage(configManager.parse("<aqua>/aether stats <dark_gray>- <gray>Eigene Gem-Statistik"));
         if (sender.hasPermission("aether.admin")) {
             sender.sendMessage(configManager.parse("<gold>/aether admin <dark_gray>- <gray>Verwaltung"));
         }
@@ -309,7 +320,7 @@ public final class AetherCommand implements CommandExecutor, TabCompleter {
 
     private void sendAdminHelp(CommandSender sender) {
         sender.sendMessage(configManager.parse("<gold><bold>=== AETHER ADMIN ===</bold>"));
-        sender.sendMessage(configManager.parse("<gray>/aether admin give <Spieler> <Artefakt>"));
+        sender.sendMessage(configManager.parse("<gray>/aether admin give <Spieler> <Gem|RANDOM>"));
         sender.sendMessage(configManager.parse("<gray>/aether admin giveitem <Spieler> <Item> [Menge]"));
         sender.sendMessage(configManager.parse("<gray>/aether admin setenergy <Spieler> <Menge>"));
         sender.sendMessage(configManager.parse("<gray>/aether admin addenergy <Spieler> <Menge>"));
@@ -341,8 +352,10 @@ public final class AetherCommand implements CommandExecutor, TabCompleter {
             }
             if (args.length == 4) {
                 if (args[1].equalsIgnoreCase("give")) {
-                    return Arrays.stream(ArtifactType.values()).map(Enum::name)
-                            .filter(s -> s.toLowerCase().startsWith(args[3].toLowerCase())).toList();
+                    List<String> opts = new ArrayList<>();
+                    opts.add("RANDOM");
+                    Arrays.stream(ArtifactType.values()).map(Enum::name).forEach(opts::add);
+                    return opts.stream().filter(s -> s.toLowerCase().startsWith(args[3].toLowerCase())).toList();
                 }
                 if (args[1].equalsIgnoreCase("giveitem")) {
                     return List.of("aether_shard", "ancient_rune", "energy_core", "relic_fragment")

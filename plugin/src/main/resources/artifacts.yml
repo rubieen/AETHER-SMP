@@ -1,37 +1,37 @@
 # ============================================================
-# AETHER SMP - Artefakt- & Level-Konfiguration
+# AETHER SMP - Gem- & Level-Konfiguration
 # ============================================================
 
 levels:
   1:
     title: "ERWACHT"
-    required-xp: 0
+    required-energy: 0
     materials: {}
-    summary: "Schaltet das Artefakt und seine passive Grundfähigkeit frei."
+    summary: "Schaltet den Gem und seine passive Grundfähigkeit frei."
   2:
     title: "ERFAHREN"
-    required-xp: 150
+    required-energy: 150
     materials:
       AETHER_SHARD: 4
     summary: "Schaltet Aktiv 1 (Grundfähigkeit) frei."
   3:
     title: "VERSTÄRKT"
-    required-xp: 450
+    required-energy: 450
     materials:
       AETHER_SHARD: 8
       ANCIENT_RUNE: 2
-    summary: "Verstärkt die passive Fähigkeit und reduziert Energiekosten um 10%."
+    summary: "Verstärkt die passive Fähigkeit und verkürzt Abklingzeiten um 10%."
   4:
     title: "ERWECKT"
-    required-xp: 1000
+    required-energy: 1000
     materials:
       AETHER_SHARD: 14
       ANCIENT_RUNE: 4
       RELIC_FRAGMENT: 1
-    summary: "Erhöht Fähigkeiten-Stärke um 20% und verkürzt Abklingzeiten um 15%."
+    summary: "Erhöht Fähigkeiten-Stärke um 20% und verkürzt Abklingzeiten weiter um 15%."
   5:
     title: "MEISTER"
-    required-xp: 2200
+    required-energy: 2200
     materials:
       AETHER_SHARD: 24
       ANCIENT_RUNE: 8
@@ -39,62 +39,72 @@ levels:
     summary: "Schaltet die Ultimate-Fähigkeit frei."
 
 artifacts:
+  DASH:
+    display-name: "Dash-Gem"
+    element: "Wind"
+    primary-color: "#4CE8FF"
+    secondary-color: "#ECFFFF"
+    model-id: "dash_gem"
+    description:
+      - "Ein federleichter Sturmkristall aus den Höhen des Aethers."
+      - "Gewährt einen echten Doppelsprung in der Luft,"
+      - "blitzschnelle Wind-Dashes und einen Orkansprung."
   INFERNO:
-    display-name: "Inferno-Artefakt"
+    display-name: "Inferno-Gem"
     element: "Feuer"
     primary-color: "#E85D2A"
     secondary-color: "#F5B841"
-    model-id: "inferno_artifact"
+    model-id: "inferno_gem"
     description:
       - "Geschmiedet aus urzeitlicher Glut im Kern des Aethers."
       - "Verleiht Hitzeresistenz, explosive Feuerstöße"
       - "und einen verheerenden Flammenausbruch."
   TIDAL:
-    display-name: "Tidal-Artefakt"
+    display-name: "Tidal-Gem"
     element: "Wasser"
     primary-color: "#22A7D9"
     secondary-color: "#7AF2FF"
-    model-id: "tidal_artifact"
+    model-id: "tidal_gem"
     description:
       - "Ein Tiefsee-Relikt voller gebändigter Gezeitenkraft."
       - "Verleiht Meeresagilität, gezielte Wasserimpulse"
       - "und die Macht des entfesselten Tsunamis."
   VERDANT:
-    display-name: "Verdant-Artefakt"
+    display-name: "Verdant-Gem"
     element: "Natur"
     primary-color: "#38B86D"
     secondary-color: "#A7F070"
-    model-id: "verdant_artifact"
+    model-id: "verdant_gem"
     description:
       - "Ein lebender Smaragdkern durchwoben von uralten Ranken."
       - "Schenkt natürliche Regeneration, Wurzelfallen"
       - "und einen heilenden Natursegen für Verbündete."
   VOLT:
-    display-name: "Volt-Artefakt"
+    display-name: "Volt-Gem"
     element: "Blitz"
     primary-color: "#8E5BFF"
     secondary-color: "#D8F6FF"
-    model-id: "volt_artifact"
+    model-id: "volt_gem"
     description:
       - "Ein geladenes Sturmprisma voller elektrischer Arkana."
-      - "Gewährt Agilität, blitzschnelle Vorstöße"
+      - "Gewährt Agilität, Kettenfunken"
       - "und ein fokussiertes Gewitter."
   UMBRA:
-    display-name: "Umbra-Artefakt"
+    display-name: "Umbra-Gem"
     element: "Schatten"
     primary-color: "#7A3EC8"
     secondary-color: "#D46BFF"
-    model-id: "umbra_artifact"
+    model-id: "umbra_gem"
     description:
       - "Ein Mondsichel-Relikt aus dem Zwielicht des Aethers."
       - "Mildert Stürze, verhüllt dich im Schattenmantel"
       - "und reißt einen kurzen Schattenriss durch den Raum."
   SOLIS:
-    display-name: "Solis-Artefakt"
+    display-name: "Solis-Gem"
     element: "Licht"
     primary-color: "#F5D042"
     secondary-color: "#FFF6CC"
-    model-id: "solis_artifact"
+    model-id: "solis_gem"
     description:
       - "Ein strahlendes Astrolabium der ersten Morgensonne."
       - "Durchdringt die Dunkelheit, blendet Feinde"

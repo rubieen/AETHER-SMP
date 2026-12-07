@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "aether:item/inferno_artifact"
+    "model": "aether:item/inferno_gem"
   }
 }

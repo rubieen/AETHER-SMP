@@ -14,7 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Verwaltet Artefakt-Energie (0..maxEnergy), Regeneration, PvP-Anti-Farming
+ * Verwaltet Gem-Energie als Level-Fortschritt (0..maxEnergy), PvP-Anti-Farming
  * sowie übersichtliche Actionbar-/Bossbar-Anzeigen.
  */
 public final class EnergyManager {
@@ -25,7 +25,6 @@ public final class EnergyManager {
 
     private final Map<UUID, Long> actionBarHighlightUntil = new ConcurrentHashMap<>();
     private final Map<UUID, BossBar> activeBossBars = new ConcurrentHashMap<>();
-    // killerUuid -> (victimUuid -> lastRewardEpochMs)
     private final Map<UUID, Map<UUID, Long>> pvpFarmCooldowns = new ConcurrentHashMap<>();
 
     private int regenTaskId = -1;
@@ -38,17 +37,18 @@ public final class EnergyManager {
 
     public void startTasks() {
         stopTasks();
-        int intervalSec = Math.max(1, configManager.getMainConfig().getInt("energy.regen.interval-seconds", 5));
+        int intervalSec = Math.max(1, configManager.getMainConfig().getInt("energy.regen.interval-seconds", 10));
         long intervalTicks = intervalSec * 20L;
         regenTaskId = Bukkit.getScheduler().scheduleSyncRepeatingTask(plugin, () -> {
-            double regenAmount = configManager.getMainConfig().getDouble("energy.regen.amount", 1.5);
+            boolean regenEnabled = configManager.getMainConfig().getBoolean("energy.regen.enabled", false);
+            double regenAmount = configManager.getMainConfig().getDouble("energy.regen.amount", 0.0);
             double max = getMaxEnergy();
             for (Player player : Bukkit.getOnlinePlayers()) {
                 PlayerProfile profile = playerDataManager.getProfile(player);
                 if (!profile.hasArtifact()) {
                     continue;
                 }
-                if (profile.getEnergy() < max && regenAmount > 0) {
+                if (regenEnabled && regenAmount > 0 && profile.getEnergy() < max) {
                     profile.setEnergy(profile.getEnergy() + regenAmount, max);
                 }
                 if (profile.isBossBarEnabled()) {
@@ -73,37 +73,13 @@ public final class EnergyManager {
     }
 
     public double getMaxEnergy() {
-        return Math.max(10.0, configManager.getMainConfig().getDouble("energy.max-energy", 100.0));
+        return Math.max(10.0, configManager.getMainConfig().getDouble("energy.max-energy", 2200.0));
     }
 
     public double getEnergy(Player player) {
         return playerDataManager.getProfile(player).getEnergy();
     }
 
-    public boolean hasEnough(Player player, double required) {
-        return getEnergy(player) + 1e-6 >= required;
-    }
-
-    public boolean consume(Player player, double amount) {
-        if (amount <= 0) {
-            return true;
-        }
-        PlayerProfile profile = playerDataManager.getProfile(player);
-        if (profile.getEnergy() + 1e-6 < amount) {
-            return false;
-        }
-        profile.setEnergy(profile.getEnergy() - amount, getMaxEnergy());
-        highlightActionBar(player);
-        if (profile.isBossBarEnabled()) {
-            updateBossBar(player, profile);
-        }
-        return true;
-    }
-
-    /**
-     * Fügt Energie hinzu, ohne das Maximum zu überschreiten.
-     * Gibt die tatsächlich gutgeschriebene Menge zurück.
-     */
     public double addEnergy(Player player, double amount) {
         if (amount <= 0) {
             return 0.0;
@@ -172,10 +148,11 @@ public final class EnergyManager {
             return;
         }
         double cur = profile.getEnergy();
-        double max = getMaxEnergy();
-        String bar = buildProgressBar(cur, max, 12, "<aqua>■", "<dark_gray>■");
+        double target = getNextLevelTarget(profile.getLevel());
+        String bar = buildProgressBar(cur, target, 12, "<aqua>■", "<dark_gray>■");
         Component comp = configManager.parse(
-                "<gray>Energie " + bar + " <aqua>" + String.format("%.0f", cur) + "<dark_gray>/<white>" + String.format("%.0f", max)
+                "<gold>Stufe " + profile.getLevel() + " <dark_gray>| <gray>Energie " + bar
+                        + " <aqua>" + String.format("%.0f", cur) + "<dark_gray>/<white>" + String.format("%.0f", target)
         );
         player.sendActionBar(comp);
     }
@@ -202,12 +179,11 @@ public final class EnergyManager {
             }
             return;
         }
-        double max = getMaxEnergy();
-        float progress = (float) Math.max(0.0, Math.min(1.0, profile.getEnergy() / max));
+        double target = getNextLevelTarget(profile.getLevel());
+        float progress = (float) Math.max(0.0, Math.min(1.0, profile.getEnergy() / Math.max(1.0, target)));
         Component title = configManager.parse(
-                "<aqua>Aether-Energie: <white>" + String.format("%.0f", profile.getEnergy())
-                        + " <dark_gray>/ <gray>" + String.format("%.0f", max)
-                        + " <dark_gray>| <gold>Stufe " + profile.getLevel()
+                "<gold>Stufe " + profile.getLevel() + " <dark_gray>| <aqua>Gem-Energie: <white>"
+                        + String.format("%.0f", profile.getEnergy()) + " <dark_gray>/ <gray>" + String.format("%.0f", target)
         );
         BossBar bar = activeBossBars.computeIfAbsent(player.getUniqueId(), uuid -> {
             BossBar created = BossBar.bossBar(title, progress, BossBar.Color.BLUE, BossBar.Overlay.NOTCHED_10);
@@ -216,6 +192,15 @@ public final class EnergyManager {
         });
         bar.name(title);
         bar.progress(progress);
+    }
+
+    private double getNextLevelTarget(int currentLevel) {
+        if (currentLevel >= 5) {
+            return getMaxEnergy();
+        }
+        int next = currentLevel + 1;
+        return Math.max(1.0, configManager.getArtifactsConfig().getDouble("levels." + next + ".required-energy",
+                configManager.getArtifactsConfig().getDouble("levels." + next + ".required-xp", getMaxEnergy())));
     }
 
     public void cleanupPlayer(Player player) {

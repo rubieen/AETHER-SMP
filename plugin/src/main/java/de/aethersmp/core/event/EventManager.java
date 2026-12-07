@@ -301,8 +301,7 @@ public final class EventManager {
                     continue;
                 }
                 int shards = (i == 0) ? 4 : 2;
-                levelingManager.addArtifactXp(p, i == 0 ? 180 : 90);
-                energyManager.addEnergy(p, 35.0);
+                energyManager.addEnergy(p, i == 0 ? 180.0 : 90.0);
                 giveReward(p, itemManager.createMaterialItem(AetherItemType.AETHER_SHARD, shards));
                 if (i == 0 && (finished == EventType.AETHER_BOSS || finished == EventType.ANCIENT_TEMPLE)) {
                     giveReward(p, itemManager.createMaterialItem(AetherItemType.RELIC_FRAGMENT, 1));

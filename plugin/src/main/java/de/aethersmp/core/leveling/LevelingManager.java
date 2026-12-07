@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Verwaltet Artefakt-XP (getrennt von Minecraft-XP) und das 5-Stufen-Entwicklungssystem.
+ * Verwaltet das 5-Stufen-Entwicklungssystem über gesammelte Gem-Energie und Materialien.
  */
 public final class LevelingManager {
 
@@ -53,7 +53,9 @@ public final class LevelingManager {
             ArtifactLevel defaultLvl = ArtifactLevel.fromInt(lvl);
             ConfigurationSection sec = levelsSec != null ? levelsSec.getConfigurationSection(String.valueOf(lvl)) : null;
             String title = sec != null ? sec.getString("title", defaultLvl.getDefaultTitle()) : defaultLvl.getDefaultTitle();
-            int xp = sec != null ? sec.getInt("required-xp", lvl * 150) : lvl * 150;
+            int energyReq = sec != null
+                    ? (sec.contains("required-energy") ? sec.getInt("required-energy") : sec.getInt("required-xp", lvl * 150))
+                    : lvl * 150;
             String summary = sec != null ? sec.getString("summary", "") : "";
             Map<AetherItemType, Integer> materials = new EnumMap<>(AetherItemType.class);
             if (sec != null && sec.isConfigurationSection("materials")) {
@@ -68,23 +70,12 @@ public final class LevelingManager {
                     }
                 }
             }
-            requirements.put(lvl, new LevelRequirement(lvl, title, xp, materials, summary));
+            requirements.put(lvl, new LevelRequirement(lvl, title, energyReq, materials, summary));
         }
     }
 
     public LevelRequirement getRequirement(int level) {
         return requirements.getOrDefault(level, new LevelRequirement(level, ArtifactLevel.fromInt(level).getDefaultTitle(), 0, Map.of(), ""));
-    }
-
-    public void addArtifactXp(Player player, int amount) {
-        if (amount <= 0) {
-            return;
-        }
-        PlayerProfile profile = playerDataManager.getProfile(player);
-        if (!profile.hasArtifact()) {
-            return;
-        }
-        profile.addArtifactXp(amount);
     }
 
     public boolean tryUpgrade(Player player) {
@@ -100,9 +91,9 @@ public final class LevelingManager {
 
         int nextLevel = profile.getLevel() + 1;
         LevelRequirement req = getRequirement(nextLevel);
-        if (profile.getArtifactXp() < req.requiredXp()) {
-            int missing = req.requiredXp() - profile.getArtifactXp();
-            configManager.send(player, "leveling.missing-xp", Map.of("missing", String.valueOf(missing)));
+        if (profile.getEnergy() + 1e-6 < req.requiredXp()) {
+            int missing = Math.max(1, (int) Math.ceil(req.requiredXp() - profile.getEnergy()));
+            configManager.send(player, "leveling.missing-energy", Map.of("missing", String.valueOf(missing)));
             return false;
         }
 

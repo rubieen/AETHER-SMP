@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Zentrale Zuordnung zwischen Plugin-Item-IDs, Resourcepack-Modellen (1.21.4 item_model)
+ * Zentrale Zuordnung zwischen Plugin-Item-IDs, Resourcepack-Modellen (item_model)
  * und Ingame-Metadaten.
  */
 public enum AetherItemType {
@@ -22,7 +22,7 @@ public enum AetherItemType {
             ItemRarity.UNCOMMON,
             64,
             false,
-            List.of("Ein kristalliner Splitter reiner Aether-Energie.", "Wird zum Aufwerten von Artefakten benötigt.")
+            List.of("Ein kristalliner Splitter reiner Aether-Energie.", "Wird zum Aufwerten von Gems benötigt.")
     ),
     ANCIENT_RUNE(
             "ancient_rune",
@@ -31,7 +31,7 @@ public enum AetherItemType {
             ItemRarity.RARE,
             64,
             false,
-            List.of("Eine gemeißelte Steintafel mit leuchtendem Siegel.", "Schaltet höhere Artefakt-Stufen frei.")
+            List.of("Eine gemeißelte Steintafel mit leuchtendem Siegel.", "Schaltet höhere Gem-Stufen frei.")
     ),
     ENERGY_CORE(
             "energy_core",
@@ -40,7 +40,7 @@ public enum AetherItemType {
             ItemRarity.RARE,
             16,
             false,
-            List.of("Enthält verdichtetes Aether-Plasma.", "Rechtsklick stellt Artefakt-Energie wieder her.")
+            List.of("Enthält verdichtetes Aether-Plasma.", "Rechtsklick stellt Gem-Energie wieder her.")
     ),
     RELIC_FRAGMENT(
             "relic_fragment",
@@ -52,60 +52,69 @@ public enum AetherItemType {
             List.of("Bruchstück eines uralten Aether-Monolithen.", "Erforderlich für höchste Entwicklungsstufen.")
     ),
 
-    // Die sechs Hauptartefakte
-    INFERNO_ARTIFACT(
-            "inferno_artifact",
-            "Inferno-Artefakt",
+    // Die sieben Haupt-Gems
+    DASH_GEM(
+            "dash_gem",
+            "Dash-Gem",
             Material.PAPER,
             ItemRarity.ARTIFACT,
             1,
             true,
-            List.of("Gebundenes Feuer-Artefakt.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
+            List.of("Gebundener Wind-Gem.", "Passiv: Doppelsprung | Rechtsklick: Wind-Dash")
     ),
-    TIDAL_ARTIFACT(
-            "tidal_artifact",
-            "Tidal-Artefakt",
+    INFERNO_GEM(
+            "inferno_gem",
+            "Inferno-Gem",
             Material.PAPER,
             ItemRarity.ARTIFACT,
             1,
             true,
-            List.of("Gebundenes Wasser-Artefakt.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
+            List.of("Gebundener Feuer-Gem.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
     ),
-    VERDANT_ARTIFACT(
-            "verdant_artifact",
-            "Verdant-Artefakt",
+    TIDAL_GEM(
+            "tidal_gem",
+            "Tidal-Gem",
             Material.PAPER,
             ItemRarity.ARTIFACT,
             1,
             true,
-            List.of("Gebundenes Natur-Artefakt.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
+            List.of("Gebundener Wasser-Gem.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
     ),
-    VOLT_ARTIFACT(
-            "volt_artifact",
-            "Volt-Artefakt",
+    VERDANT_GEM(
+            "verdant_gem",
+            "Verdant-Gem",
             Material.PAPER,
             ItemRarity.ARTIFACT,
             1,
             true,
-            List.of("Gebundenes Blitz-Artefakt.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
+            List.of("Gebundener Natur-Gem.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
     ),
-    UMBRA_ARTIFACT(
-            "umbra_artifact",
-            "Umbra-Artefakt",
+    VOLT_GEM(
+            "volt_gem",
+            "Volt-Gem",
             Material.PAPER,
             ItemRarity.ARTIFACT,
             1,
             true,
-            List.of("Gebundenes Schatten-Artefakt.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
+            List.of("Gebundener Blitz-Gem.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
     ),
-    SOLIS_ARTIFACT(
-            "solis_artifact",
-            "Solis-Artefakt",
+    UMBRA_GEM(
+            "umbra_gem",
+            "Umbra-Gem",
             Material.PAPER,
             ItemRarity.ARTIFACT,
             1,
             true,
-            List.of("Gebundenes Licht-Artefakt.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
+            List.of("Gebundener Schatten-Gem.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
+    ),
+    SOLIS_GEM(
+            "solis_gem",
+            "Solis-Gem",
+            Material.PAPER,
+            ItemRarity.ARTIFACT,
+            1,
+            true,
+            List.of("Gebundener Licht-Gem.", "Rechtsklick: Aktiv 1 | Shift+Rechtsklick: Ultimate")
     );
 
     private final String id;
@@ -181,23 +190,25 @@ public enum AetherItemType {
 
     public static AetherItemType forArtifact(ArtifactType artifactType) {
         return switch (artifactType) {
-            case INFERNO -> INFERNO_ARTIFACT;
-            case TIDAL -> TIDAL_ARTIFACT;
-            case VERDANT -> VERDANT_ARTIFACT;
-            case VOLT -> VOLT_ARTIFACT;
-            case UMBRA -> UMBRA_ARTIFACT;
-            case SOLIS -> SOLIS_ARTIFACT;
+            case DASH -> DASH_GEM;
+            case INFERNO -> INFERNO_GEM;
+            case TIDAL -> TIDAL_GEM;
+            case VERDANT -> VERDANT_GEM;
+            case VOLT -> VOLT_GEM;
+            case UMBRA -> UMBRA_GEM;
+            case SOLIS -> SOLIS_GEM;
         };
     }
 
     public Optional<ArtifactType> toArtifactType() {
         return switch (this) {
-            case INFERNO_ARTIFACT -> Optional.of(ArtifactType.INFERNO);
-            case TIDAL_ARTIFACT -> Optional.of(ArtifactType.TIDAL);
-            case VERDANT_ARTIFACT -> Optional.of(ArtifactType.VERDANT);
-            case VOLT_ARTIFACT -> Optional.of(ArtifactType.VOLT);
-            case UMBRA_ARTIFACT -> Optional.of(ArtifactType.UMBRA);
-            case SOLIS_ARTIFACT -> Optional.of(ArtifactType.SOLIS);
+            case DASH_GEM -> Optional.of(ArtifactType.DASH);
+            case INFERNO_GEM -> Optional.of(ArtifactType.INFERNO);
+            case TIDAL_GEM -> Optional.of(ArtifactType.TIDAL);
+            case VERDANT_GEM -> Optional.of(ArtifactType.VERDANT);
+            case VOLT_GEM -> Optional.of(ArtifactType.VOLT);
+            case UMBRA_GEM -> Optional.of(ArtifactType.UMBRA);
+            case SOLIS_GEM -> Optional.of(ArtifactType.SOLIS);
             default -> Optional.empty();
         };
     }

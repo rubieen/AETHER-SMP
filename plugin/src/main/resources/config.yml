@@ -21,51 +21,44 @@ selection:
   switch-cost-shards: 10
 
 energy:
-  max-energy: 100.0
-  starting-energy: 50.0
+  # Energie dient als Level-Fortschritt für deinen Gem (Stufe 5 = 2200)
+  max-energy: 2200.0
+  starting-energy: 0.0
   regen:
-    interval-seconds: 5
-    amount: 1.5
+    # Standardmäßig aus, damit Energie aktiv erspielt werden muss
+    enabled: false
+    interval-seconds: 10
+    amount: 0.0
   core-item:
-    restore-amount: 35.0
+    restore-amount: 50.0
   display:
     actionbar-on-hold: true
     actionbar-on-change-seconds: 4
     bossbar-enabled-by-default: false
   sources:
     mob-kill:
-      default-energy: 3.0
-      default-xp: 12
+      default-energy: 12.0
       special-mobs:
         BLAZE:
-          energy: 6.0
-          xp: 22
+          energy: 22.0
         ENDERMAN:
-          energy: 6.0
-          xp: 24
+          energy: 24.0
         WITHER_SKELETON:
-          energy: 8.0
-          xp: 30
+          energy: 30.0
         RAVAGER:
-          energy: 12.0
-          xp: 45
+          energy: 45.0
         WARDEN:
-          energy: 35.0
-          xp: 120
+          energy: 120.0
         ENDER_DRAGON:
-          energy: 60.0
-          xp: 200
+          energy: 200.0
         WITHER:
-          energy: 50.0
-          xp: 180
+          energy: 180.0
     pvp:
       enabled: false
-      energy: 15.0
-      xp: 35
+      energy: 35.0
       anti-farm-seconds: 600
     exploration:
-      biome-discovery-energy: 12.0
-      biome-discovery-xp: 45
+      biome-discovery-energy: 45.0
 
 abilities:
   trigger:

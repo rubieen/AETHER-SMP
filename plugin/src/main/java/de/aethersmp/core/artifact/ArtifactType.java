@@ -3,15 +3,16 @@ package de.aethersmp.core.artifact;
 import java.util.Optional;
 
 /**
- * Die sechs eigenständigen Aether-Artefakte.
+ * Die sieben eigenständigen Aether-Gems.
  */
 public enum ArtifactType {
-    INFERNO("inferno_artifact"),
-    TIDAL("tidal_artifact"),
-    VERDANT("verdant_artifact"),
-    VOLT("volt_artifact"),
-    UMBRA("umbra_artifact"),
-    SOLIS("solis_artifact");
+    DASH("dash_gem"),
+    INFERNO("inferno_gem"),
+    TIDAL("tidal_gem"),
+    VERDANT("verdant_gem"),
+    VOLT("volt_gem"),
+    UMBRA("umbra_gem"),
+    SOLIS("solis_gem");
 
     private final String defaultModelId;
 

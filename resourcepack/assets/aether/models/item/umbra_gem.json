@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "aether:item/solis_artifact"
+    "layer0": "aether:item/umbra_gem"
   }
 }

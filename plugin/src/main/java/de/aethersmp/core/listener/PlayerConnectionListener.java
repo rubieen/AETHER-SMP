@@ -1,8 +1,10 @@
 package de.aethersmp.core.listener;
 
 import de.aethersmp.core.AetherSMP;
+import de.aethersmp.core.ability.AbilityManager;
 import de.aethersmp.core.artifact.ArtifactDefinition;
 import de.aethersmp.core.artifact.ArtifactManager;
+import de.aethersmp.core.artifact.ArtifactType;
 import de.aethersmp.core.config.ConfigManager;
 import de.aethersmp.core.energy.EnergyManager;
 import de.aethersmp.core.gui.GuiManager;
@@ -24,8 +26,8 @@ import org.bukkit.inventory.ItemStack;
 import java.util.HexFormat;
 
 /**
- * Verwaltet Join-, Quit- und Respawn-Lebenszyklus inklusive Datensynchronisation
- * und optionaler Resourcepack-Auslieferung.
+ * Verwaltet Join-, Quit- und Respawn-Lebenszyklus inklusive zufälliger Erstvergabe von Gems,
+ * Datensynchronisation und optionaler Resourcepack-Auslieferung.
  */
 public final class PlayerConnectionListener implements Listener {
 
@@ -35,6 +37,7 @@ public final class PlayerConnectionListener implements Listener {
     private final ArtifactManager artifactManager;
     private final LevelingManager levelingManager;
     private final EnergyManager energyManager;
+    private final AbilityManager abilityManager;
     private final ItemManager itemManager;
     private final GuiManager guiManager;
 
@@ -45,6 +48,7 @@ public final class PlayerConnectionListener implements Listener {
             ArtifactManager artifactManager,
             LevelingManager levelingManager,
             EnergyManager energyManager,
+            AbilityManager abilityManager,
             ItemManager itemManager,
             GuiManager guiManager
     ) {
@@ -54,6 +58,7 @@ public final class PlayerConnectionListener implements Listener {
         this.artifactManager = artifactManager;
         this.levelingManager = levelingManager;
         this.energyManager = energyManager;
+        this.abilityManager = abilityManager;
         this.itemManager = itemManager;
         this.guiManager = guiManager;
     }
@@ -63,7 +68,6 @@ public final class PlayerConnectionListener implements Listener {
         Player player = event.getPlayer();
         PlayerProfile profile = playerDataManager.loadOrCreate(player);
 
-        // Entferne etwaige gefälschte Aether-Items
         sanitizeInventory(player);
 
         if (profile.hasArtifact()) {
@@ -73,12 +77,24 @@ public final class PlayerConnectionListener implements Listener {
             if (profile.isBossBarEnabled()) {
                 energyManager.updateBossBar(player, profile);
             }
-        } else if (artifactManager.getSelectionMode() == ArtifactManager.SelectionMode.FIRST_JOIN_GUI) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (player.isOnline() && !playerDataManager.getProfile(player).hasArtifact()) {
-                    guiManager.openSelectionMenu(player);
-                }
-            }, 20L);
+            if (profile.getArtifact() == ArtifactType.DASH) {
+                abilityManager.syncDashDoubleJumpState(player);
+            }
+        } else {
+            ArtifactManager.SelectionMode mode = artifactManager.getSelectionMode();
+            if (mode == ArtifactManager.SelectionMode.RANDOM_ON_FIRST_JOIN) {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (player.isOnline() && !playerDataManager.getProfile(player).hasArtifact()) {
+                        artifactManager.assignRandomArtifact(player);
+                    }
+                }, 10L);
+            } else if (mode == ArtifactManager.SelectionMode.FIRST_JOIN_GUI) {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (player.isOnline() && !playerDataManager.getProfile(player).hasArtifact()) {
+                        guiManager.openSelectionMenu(player);
+                    }
+                }, 20L);
+            }
         }
 
         sendConfiguredResourcePack(player);
@@ -87,6 +103,7 @@ public final class PlayerConnectionListener implements Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        abilityManager.cleanupPlayer(player);
         energyManager.cleanupPlayer(player);
         playerDataManager.saveAndUnload(player.getUniqueId());
     }
@@ -101,6 +118,9 @@ public final class PlayerConnectionListener implements Listener {
                     ArtifactDefinition def = artifactManager.getDefinition(profile.getArtifact());
                     LevelRequirement req = levelingManager.getRequirement(profile.getLevel());
                     itemManager.syncOrGiveArtifactItem(player, def, profile.getLevel(), req.title());
+                    if (profile.getArtifact() == ArtifactType.DASH) {
+                        abilityManager.syncDashDoubleJumpState(player);
+                    }
                 }
             }, 2L);
         }

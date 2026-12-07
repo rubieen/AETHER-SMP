@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "aether:item/tidal_artifact"
+    "model": "aether:item/volt_gem"
   }
 }

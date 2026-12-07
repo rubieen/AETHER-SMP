@@ -16,6 +16,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
@@ -23,7 +24,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Verarbeitet Rechtsklicks auf Artefakte/Energiekerne sowie passive Schadensreduktionen.
+ * Verarbeitet Rechtsklicks auf Gems/Energiekerne, Doppelsprung (Dash-Gem)
+ * sowie passive Schadensreduktionen.
  */
 public final class AbilityInteractListener implements Listener {
 
@@ -44,9 +46,18 @@ public final class AbilityInteractListener implements Listener {
         this.energyManager = energyManager;
     }
 
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onToggleFlight(PlayerToggleFlightEvent event) {
+        Player player = event.getPlayer();
+        if (abilityManager.tryDoubleJump(player)) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler(priority = EventPriority.NORMAL)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND) {
+        EquipmentSlot hand = event.getHand();
+        if (hand != EquipmentSlot.HAND && hand != EquipmentSlot.OFF_HAND) {
             return;
         }
         Action action = event.getAction();
@@ -55,16 +66,31 @@ public final class AbilityInteractListener implements Listener {
         }
 
         Player player = event.getPlayer();
-        ItemStack handItem = player.getInventory().getItemInMainHand();
+        ItemStack handItem = hand == EquipmentSlot.HAND
+                ? player.getInventory().getItemInMainHand()
+                : player.getInventory().getItemInOffHand();
         Optional<AetherItemType> typeOpt = itemManager.identifyItem(handItem);
         if (typeOpt.isEmpty()) {
             return;
         }
 
+        // Wenn in der Offhand und auf interaktive Blöcke (Truhe, Tür, Schalter) geklickt wird, normale Block-Interaktion zulassen
+        if (hand == EquipmentSlot.OFF_HAND
+                && action == Action.RIGHT_CLICK_BLOCK
+                && event.getClickedBlock() != null
+                && !player.isSneaking()) {
+            var block = event.getClickedBlock();
+            if (block.getBlockData() instanceof org.bukkit.block.data.Openable
+                    || block.getBlockData() instanceof org.bukkit.block.data.type.Switch
+                    || block.getState() instanceof org.bukkit.inventory.InventoryHolder) {
+                return;
+            }
+        }
+
         AetherItemType type = typeOpt.get();
         if (type == AetherItemType.ENERGY_CORE) {
             event.setCancelled(true);
-            handleEnergyCoreUse(player, handItem);
+            handleEnergyCoreUse(player, hand, handItem);
             return;
         }
 
@@ -72,7 +98,11 @@ public final class AbilityInteractListener implements Listener {
             event.setCancelled(true);
             if (!itemManager.isOwnArtifact(player, handItem)) {
                 configManager.send(player, "item.forged-removed");
-                player.getInventory().setItemInMainHand(null);
+                if (hand == EquipmentSlot.HAND) {
+                    player.getInventory().setItemInMainHand(null);
+                } else {
+                    player.getInventory().setItemInOffHand(null);
+                }
                 return;
             }
             if (player.isSneaking() && configManager.getMainConfig().getBoolean("abilities.trigger.shift-right-click-ultimate", true)) {
@@ -96,20 +126,24 @@ public final class AbilityInteractListener implements Listener {
         }
     }
 
-    private void handleEnergyCoreUse(Player player, ItemStack handItem) {
+    private void handleEnergyCoreUse(Player player, EquipmentSlot hand, ItemStack handItem) {
         double max = energyManager.getMaxEnergy();
         if (energyManager.getEnergy(player) >= max) {
             configManager.send(player, "energy.full-cannot-use-core");
             return;
         }
-        double restore = configManager.getMainConfig().getDouble("energy.core-item.restore-amount", 35.0);
+        double restore = configManager.getMainConfig().getDouble("energy.core-item.restore-amount", 50.0);
         double gained = energyManager.addEnergy(player, restore);
         if (gained <= 0) {
             configManager.send(player, "energy.full-cannot-use-core");
             return;
         }
         if (handItem.getAmount() <= 1) {
-            player.getInventory().setItemInMainHand(null);
+            if (hand == EquipmentSlot.HAND) {
+                player.getInventory().setItemInMainHand(null);
+            } else {
+                player.getInventory().setItemInOffHand(null);
+            }
         } else {
             handItem.setAmount(handItem.getAmount() - 1);
         }
@@ -137,7 +171,9 @@ public final class AbilityInteractListener implements Listener {
             }
         } else if (cause == EntityDamageEvent.DamageCause.FALL) {
             double mult = abilityManager.getFallDamageMultiplier(player);
-            if (mult < 1.0) {
+            if (mult <= 0.0) {
+                event.setCancelled(true);
+            } else if (mult < 1.0) {
                 event.setDamage(event.getDamage() * mult);
             }
         }

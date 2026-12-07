@@ -262,9 +262,15 @@ public final class ItemManager {
         }
 
         if (!replaced) {
-            Map<Integer, ItemStack> overflow = player.getInventory().addItem(fresh);
-            for (ItemStack drop : overflow.values()) {
-                player.getWorld().dropItemNaturally(player.getLocation(), drop);
+            ItemStack currentOffHand = player.getInventory().getItemInOffHand();
+            if (currentOffHand.getType().isAir()) {
+                player.getInventory().setItemInOffHand(fresh);
+            } else {
+                player.getInventory().setItemInOffHand(fresh);
+                Map<Integer, ItemStack> overflow = player.getInventory().addItem(currentOffHand);
+                for (ItemStack drop : overflow.values()) {
+                    player.getWorld().dropItemNaturally(player.getLocation(), drop);
+                }
             }
         }
     }

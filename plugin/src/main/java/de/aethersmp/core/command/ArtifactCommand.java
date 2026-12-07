@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Befehlsausführung für /artifact [info|select|abilities|upgrade].
+ * Befehlsausführung für /gem bzw. /artifact [info|select|abilities|upgrade].
  */
 public final class ArtifactCommand implements CommandExecutor, TabCompleter {
 
@@ -60,8 +60,13 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "info" -> guiManager.openInfoMenu(player);
             case "select" -> {
-                if (!profile.hasArtifact() && artifactManager.getSelectionMode() == ArtifactManager.SelectionMode.ADMIN_ONLY) {
+                ArtifactManager.SelectionMode mode = artifactManager.getSelectionMode();
+                if (!profile.hasArtifact() && mode == ArtifactManager.SelectionMode.ADMIN_ONLY) {
                     configManager.send(player, "general.no-permission");
+                    return true;
+                }
+                if (mode == ArtifactManager.SelectionMode.RANDOM_ON_FIRST_JOIN) {
+                    artifactManager.rerollRandomArtifact(player);
                     return true;
                 }
                 if (profile.hasArtifact() && !configManager.getMainConfig().getBoolean("selection.allow-switch", false)) {

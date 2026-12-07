@@ -1,5 +1,5 @@
 # ============================================================
-# AETHER SMP - Quests
+# AETHER SMP - Quests (Energie = Level-Fortschritt)
 # ============================================================
 
 quests:
@@ -10,8 +10,7 @@ quests:
     target-amount: 15
     target-key: "ANY_HOSTILE"
     rewards:
-      xp: 90
-      energy: 20.0
+      energy: 90.0
       items:
         AETHER_SHARD: 2
 
@@ -22,8 +21,7 @@ quests:
     target-amount: 5
     target-key: "BLAZE,WITHER_SKELETON"
     rewards:
-      xp: 160
-      energy: 30.0
+      energy: 160.0
       items:
         AETHER_SHARD: 3
         ANCIENT_RUNE: 1
@@ -35,8 +33,7 @@ quests:
     target-amount: 16
     target-key: "AMETHYST_SHARD,DIAMOND"
     rewards:
-      xp: 120
-      energy: 25.0
+      energy: 120.0
       items:
         AETHER_SHARD: 3
 
@@ -47,20 +44,18 @@ quests:
     target-amount: 3
     target-key: "ANY_BIOME"
     rewards:
-      xp: 140
-      energy: 25.0
+      energy: 140.0
       items:
         ANCIENT_RUNE: 1
 
   daily_survival:
     name: "Tägliche Prüfung"
-    description: "Besiege 10 beliebige Monster für tägliche Artefakt-Energie."
+    description: "Besiege 10 beliebige Monster für tägliche Gem-Energie."
     type: DAILY_TASK
     target-amount: 10
     target-key: "ANY_HOSTILE"
     rewards:
-      xp: 100
-      energy: 35.0
+      energy: 100.0
       items:
         AETHER_SHARD: 2
         ENERGY_CORE: 1

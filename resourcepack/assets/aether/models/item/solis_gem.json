@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "aether:item/volt_artifact"
+    "layer0": "aether:item/solis_gem"
   }
 }

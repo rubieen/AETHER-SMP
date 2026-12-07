@@ -1,10 +1,11 @@
 package de.aethersmp.core.listener;
 
+import de.aethersmp.core.ability.AbilityManager;
+import de.aethersmp.core.artifact.ArtifactType;
 import de.aethersmp.core.config.ConfigManager;
 import de.aethersmp.core.energy.EnergyManager;
 import de.aethersmp.core.event.EventManager;
 import de.aethersmp.core.event.EventType;
-import de.aethersmp.core.leveling.LevelingManager;
 import de.aethersmp.core.playerdata.PlayerDataManager;
 import de.aethersmp.core.playerdata.PlayerProfile;
 import de.aethersmp.core.quest.QuestManager;
@@ -21,14 +22,15 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 
 /**
- * Verarbeitet Fortschritt aus Mobs, Erkundung, Abbau, Events und kontrolliertem PvP.
+ * Verarbeitet Fortschritt (Energie für Gem-Level) aus Mobs, Erkundung, Abbau, Events
+ * sowie die sofortige Boden-Zurücksetzung des Dash-Gem-Doppelsprungs.
  */
 public final class ProgressionListener implements Listener {
 
     private final ConfigManager configManager;
     private final PlayerDataManager playerDataManager;
     private final EnergyManager energyManager;
-    private final LevelingManager levelingManager;
+    private final AbilityManager abilityManager;
     private final QuestManager questManager;
     private final EventManager eventManager;
 
@@ -36,14 +38,14 @@ public final class ProgressionListener implements Listener {
             ConfigManager configManager,
             PlayerDataManager playerDataManager,
             EnergyManager energyManager,
-            LevelingManager levelingManager,
+            AbilityManager abilityManager,
             QuestManager questManager,
             EventManager eventManager
     ) {
         this.configManager = configManager;
         this.playerDataManager = playerDataManager;
         this.energyManager = energyManager;
-        this.levelingManager = levelingManager;
+        this.abilityManager = abilityManager;
         this.questManager = questManager;
         this.eventManager = eventManager;
     }
@@ -52,10 +54,7 @@ public final class ProgressionListener implements Listener {
     public void onEntityDeath(EntityDeathEvent event) {
         Entity dead = event.getEntity();
         Player killer = event.getEntity().getKiller();
-        if (killer == null) {
-            return;
-        }
-        if (dead instanceof Player) {
+        if (killer == null || dead instanceof Player) {
             return;
         }
 
@@ -63,13 +62,9 @@ public final class ProgressionListener implements Listener {
         String basePath = "energy.sources.mob-kill.special-mobs." + mobName;
         double energyGain = configManager.getMainConfig().contains(basePath + ".energy")
                 ? configManager.getMainConfig().getDouble(basePath + ".energy")
-                : configManager.getMainConfig().getDouble("energy.sources.mob-kill.default-energy", 3.0);
-        int xpGain = configManager.getMainConfig().contains(basePath + ".xp")
-                ? configManager.getMainConfig().getInt(basePath + ".xp")
-                : configManager.getMainConfig().getInt("energy.sources.mob-kill.default-xp", 12);
+                : configManager.getMainConfig().getDouble("energy.sources.mob-kill.default-energy", 12.0);
 
         energyManager.addEnergy(killer, energyGain);
-        levelingManager.addArtifactXp(killer, xpGain);
         questManager.handleMobKill(killer, dead.getType(), QuestManager.isHostileEntity(dead));
 
         if (eventManager.isEventEntity(dead)) {
@@ -98,10 +93,8 @@ public final class ProgressionListener implements Listener {
             return;
         }
         if (energyManager.canRewardPvpEnergy(killer.getUniqueId(), victim.getUniqueId())) {
-            double pvpEnergy = configManager.getMainConfig().getDouble("energy.sources.pvp.energy", 15.0);
-            int pvpXp = configManager.getMainConfig().getInt("energy.sources.pvp.xp", 35);
+            double pvpEnergy = configManager.getMainConfig().getDouble("energy.sources.pvp.energy", 35.0);
             energyManager.addEnergy(killer, pvpEnergy);
-            levelingManager.addArtifactXp(killer, pvpXp);
         }
         if (eventManager.isEventActive() && eventManager.getActiveEvent() == EventType.ARTIFACT_TOURNAMENT) {
             eventManager.addParticipation(killer.getUniqueId(), 40.0);
@@ -113,21 +106,24 @@ public final class ProgressionListener implements Listener {
         if (event.getTo() == null) {
             return;
         }
-        if (event.getFrom().getChunk().getX() == event.getTo().getChunk().getX()
-                && event.getFrom().getChunk().getZ() == event.getTo().getChunk().getZ()) {
-            return;
-        }
         Player player = event.getPlayer();
         PlayerProfile profile = playerDataManager.getProfile(player);
         if (!profile.hasArtifact()) {
             return;
         }
+
+        if (profile.getArtifact() == ArtifactType.DASH) {
+            abilityManager.syncDashDoubleJumpState(player);
+        }
+
+        if (event.getFrom().getChunk().getX() == event.getTo().getChunk().getX()
+                && event.getFrom().getChunk().getZ() == event.getTo().getChunk().getZ()) {
+            return;
+        }
         String biomeKey = event.getTo().getBlock().getBiome().getKey().toString();
         if (profile.markBiomeDiscovered(biomeKey)) {
-            double e = configManager.getMainConfig().getDouble("energy.sources.exploration.biome-discovery-energy", 12.0);
-            int xp = configManager.getMainConfig().getInt("energy.sources.exploration.biome-discovery-xp", 45);
+            double e = configManager.getMainConfig().getDouble("energy.sources.exploration.biome-discovery-energy", 45.0);
             energyManager.addEnergy(player, e);
-            levelingManager.addArtifactXp(player, xp);
             questManager.handleBiomeDiscovery(player, biomeKey);
         }
     }

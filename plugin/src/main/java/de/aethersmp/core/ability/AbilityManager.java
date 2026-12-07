@@ -9,6 +9,7 @@ import de.aethersmp.core.leveling.ArtifactLevel;
 import de.aethersmp.core.playerdata.PlayerDataManager;
 import de.aethersmp.core.playerdata.PlayerProfile;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -30,8 +31,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Steuert alle passiven und aktiven Artefakt-Fähigkeiten inkl. Abklingzeiten,
- * Energiekosten, Level-Skalierung und Anti-Exploit-Schutz.
+ * Steuert alle passiven und aktiven Gem-Fähigkeiten.
+ * Fähigkeiten verbrauchen keine Energie, sondern besitzen ausschließlich Abklingzeiten.
  */
 public final class AbilityManager {
 
@@ -44,6 +45,9 @@ public final class AbilityManager {
 
     private final Set<UUID> activeCastLock = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Long> lastCastTickMs = new ConcurrentHashMap<>();
+    private final Set<UUID> doubleJumpReady = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> safeFallUntil = new ConcurrentHashMap<>();
+
     private long tickCounter = 0L;
     private int passiveTaskId = -1;
 
@@ -91,8 +95,110 @@ public final class AbilityManager {
             Bukkit.getScheduler().cancelTask(passiveTaskId);
             passiveTaskId = -1;
         }
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            cleanupPlayer(player);
+        }
         activeCastLock.clear();
         lastCastTickMs.clear();
+        doubleJumpReady.clear();
+        safeFallUntil.clear();
+    }
+
+    public void cleanupPlayer(Player player) {
+        UUID uuid = player.getUniqueId();
+        doubleJumpReady.remove(uuid);
+        safeFallUntil.remove(uuid);
+        if (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE) {
+            player.setFlying(false);
+            player.setAllowFlight(false);
+        }
+    }
+
+    /**
+     * Aktiviert bzw. lädt den Doppelsprung für Dash-Gem-Besitzer nach Bodenkontakt.
+     */
+    public void syncDashDoubleJumpState(Player player) {
+        if (player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) {
+            return;
+        }
+        PlayerProfile profile = playerDataManager.getProfile(player);
+        if (profile.getArtifact() != ArtifactType.DASH) {
+            if (doubleJumpReady.remove(player.getUniqueId())) {
+                player.setFlying(false);
+                player.setAllowFlight(false);
+            }
+            return;
+        }
+        if (player.isGliding()) {
+            player.setAllowFlight(false);
+            return;
+        }
+        if (isStandingOnGround(player)) {
+            doubleJumpReady.add(player.getUniqueId());
+            if (!player.getAllowFlight()) {
+                player.setAllowFlight(true);
+            }
+        }
+    }
+
+    /**
+     * Löst den Doppelsprung des Dash-Gems aus (über PlayerToggleFlightEvent).
+     * Gibt true zurück, wenn das Flight-Event als Doppelsprung abgefangen wurde.
+     */
+    public boolean tryDoubleJump(Player player) {
+        if (player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) {
+            return false;
+        }
+        PlayerProfile profile = playerDataManager.getProfile(player);
+        if (profile.getArtifact() != ArtifactType.DASH) {
+            return false;
+        }
+        if (player.isGliding() || !doubleJumpReady.remove(player.getUniqueId())) {
+            player.setFlying(false);
+            player.setAllowFlight(false);
+            return true;
+        }
+
+        player.setFlying(false);
+        player.setAllowFlight(false);
+
+        ConfigurationSection sec = getAbilitySection(ArtifactType.DASH, AbilitySlot.PASSIVE);
+        double upward = profile.getLevel() >= 3
+                ? (sec != null ? sec.getDouble("level3-upward-velocity", 0.66) : 0.66)
+                : (sec != null ? sec.getDouble("upward-velocity", 0.58) : 0.58);
+        double forward = sec != null ? sec.getDouble("forward-boost", 0.36) : 0.36;
+        int safeFallSec = sec != null ? sec.getInt("safe-fall-seconds", 3) : 3;
+
+        Vector horiz = player.getLocation().getDirection().setY(0);
+        if (horiz.lengthSquared() > 1e-4) {
+            horiz.normalize().multiply(forward);
+        }
+        Vector velocity = horiz.setY(upward);
+        player.setVelocity(velocity);
+        player.setFallDistance(0f);
+        markSafeFall(player, safeFallSec);
+
+        World world = player.getWorld();
+        world.spawnParticle(Particle.CLOUD, player.getLocation().add(0, 0.2, 0), 14, 0.35, 0.1, 0.35, 0.05);
+        world.spawnParticle(Particle.END_ROD, player.getLocation().add(0, 0.2, 0), 6, 0.25, 0.1, 0.25, 0.03);
+        world.playSound(player.getLocation(), Sound.ENTITY_BREEZE_JUMP, 0.9f, 1.35f);
+        return true;
+    }
+
+    public boolean hasSafeFall(Player player) {
+        Long until = safeFallUntil.get(player.getUniqueId());
+        return until != null && System.currentTimeMillis() <= until;
+    }
+
+    private void markSafeFall(Player player, int seconds) {
+        if (seconds > 0) {
+            safeFallUntil.put(player.getUniqueId(), System.currentTimeMillis() + (seconds * 1000L));
+        }
+    }
+
+    private boolean isStandingOnGround(Player player) {
+        Location below = player.getLocation().subtract(0, 0.15, 0);
+        return below.getBlock().getType().isSolid() || player.isInWater();
     }
 
     private void applyPassiveTick(Player player, PlayerProfile profile) {
@@ -104,6 +210,7 @@ public final class AbilityManager {
         }
 
         switch (type) {
+            case DASH -> syncDashDoubleJumpState(player);
             case INFERNO -> {
                 int fireResSec = sec.getInt("fire-resistance-seconds", 0);
                 if (fireResSec > 0) {
@@ -177,11 +284,18 @@ public final class AbilityManager {
     }
 
     public double getFallDamageMultiplier(Player player) {
+        if (hasSafeFall(player)) {
+            return 0.0;
+        }
         PlayerProfile profile = playerDataManager.getProfile(player);
-        if (!profile.hasArtifact() || profile.getArtifact() != ArtifactType.UMBRA) {
+        if (!profile.hasArtifact()) {
             return 1.0;
         }
-        ConfigurationSection sec = getAbilitySection(ArtifactType.UMBRA, AbilitySlot.PASSIVE);
+        ArtifactType type = profile.getArtifact();
+        if (type != ArtifactType.UMBRA && type != ArtifactType.DASH) {
+            return 1.0;
+        }
+        ConfigurationSection sec = getAbilitySection(type, AbilitySlot.PASSIVE);
         if (sec == null) {
             return 1.0;
         }
@@ -189,6 +303,17 @@ public final class AbilityManager {
                 ? sec.getDouble("level3-fall-damage-reduction", 0.50)
                 : sec.getDouble("fall-damage-reduction", 0.35);
         return Math.max(0.15, Math.min(1.0, 1.0 - reduction));
+    }
+
+    public double getEffectiveCooldownSeconds(PlayerProfile profile, ConfigurationSection sec, AbilitySlot slot) {
+        double base = sec.getDouble("cooldown-seconds", slot == AbilitySlot.ULTIMATE ? 40.0 : 10.0);
+        double lvl3Mult = profile.getLevel() >= 3
+                ? configManager.getAbilitiesConfig().getDouble("scaling.level3-cooldown-multiplier", 0.90)
+                : 1.0;
+        double lvl4Mult = profile.getLevel() >= 4
+                ? configManager.getAbilitiesConfig().getDouble("scaling.level4-cooldown-multiplier", 0.85)
+                : 1.0;
+        return Math.round(base * lvl3Mult * lvl4Mult * 10.0) / 10.0;
     }
 
     public boolean castAbility(Player player, AbilitySlot slot) {
@@ -242,25 +367,8 @@ public final class AbilityManager {
                 return false;
             }
 
-            double baseCost = sec.getDouble("energy-cost", slot == AbilitySlot.ULTIMATE ? 60.0 : 15.0);
-            double costMult = profile.getLevel() >= 3
-                    ? configManager.getAbilitiesConfig().getDouble("scaling.level3-energy-cost-multiplier", 0.90)
-                    : 1.0;
-            double finalCost = Math.round(baseCost * costMult * 10.0) / 10.0;
-
-            if (!energyManager.hasEnough(player, finalCost)) {
-                configManager.send(player, "ability.not-enough-energy", Map.of(
-                        "required", String.format("%.0f", finalCost),
-                        "current", String.format("%.0f", energyManager.getEnergy(player))
-                ));
-                return false;
-            }
-
             double powerMult = profile.getLevel() >= 4
                     ? configManager.getAbilitiesConfig().getDouble("scaling.level4-power-multiplier", 1.20)
-                    : 1.0;
-            double cdMult = profile.getLevel() >= 4
-                    ? configManager.getAbilitiesConfig().getDouble("scaling.level4-cooldown-multiplier", 0.85)
                     : 1.0;
 
             boolean executed = executeAbility(player, type, slot, sec, powerMult);
@@ -268,14 +376,13 @@ public final class AbilityManager {
                 return false;
             }
 
-            energyManager.consume(player, finalCost);
-            long cooldownMs = Math.round(sec.getDouble("cooldown-seconds", 12.0) * cdMult * 1000.0);
-            profile.setCooldownUntil(cdKey, now + cooldownMs);
+            double cooldownSec = getEffectiveCooldownSeconds(profile, sec, slot);
+            profile.setCooldownUntil(cdKey, now + Math.round(cooldownSec * 1000.0));
             lastCastTickMs.put(player.getUniqueId(), now);
 
             configManager.send(player, "ability.cast-success", Map.of(
                     "ability", abilityName,
-                    "cost", String.format("%.0f", finalCost)
+                    "cooldown", String.format("%.1f", cooldownSec)
             ));
             return true;
         } finally {
@@ -284,11 +391,17 @@ public final class AbilityManager {
     }
 
     private boolean isOffensiveOrAreaRestricted(ArtifactType type, AbilitySlot slot) {
-        return !(type == ArtifactType.VERDANT && slot == AbilitySlot.ULTIMATE);
+        if (type == ArtifactType.VERDANT && slot == AbilitySlot.ULTIMATE) {
+            return false;
+        }
+        return !(type == ArtifactType.DASH && slot == AbilitySlot.ACTIVE_1);
     }
 
     private boolean executeAbility(Player player, ArtifactType type, AbilitySlot slot, ConfigurationSection sec, double powerMult) {
         return switch (type) {
+            case DASH -> slot == AbilitySlot.ACTIVE_1
+                    ? castDashWind(player, sec, powerMult)
+                    : castDashHurricane(player, sec, powerMult);
             case INFERNO -> slot == AbilitySlot.ACTIVE_1
                     ? castInfernoWave(player, sec, powerMult)
                     : castInfernoBurst(player, sec, powerMult);
@@ -299,7 +412,7 @@ public final class AbilityManager {
                     ? castVerdantRoots(player, sec, powerMult)
                     : castVerdantBlessing(player, sec, powerMult);
             case VOLT -> slot == AbilitySlot.ACTIVE_1
-                    ? castVoltDash(player, sec, powerMult)
+                    ? castVoltArc(player, sec, powerMult)
                     : castVoltStorm(player, sec, powerMult);
             case UMBRA -> slot == AbilitySlot.ACTIVE_1
                     ? castUmbraCloak(player, sec, powerMult)
@@ -308,6 +421,67 @@ public final class AbilityManager {
                     ? castSolisPulse(player, sec, powerMult)
                     : castSolisAura(player, sec, powerMult);
         };
+    }
+
+    private boolean castDashWind(Player player, ConfigurationSection sec, double powerMult) {
+        double dashPower = sec.getDouble("dash-power", 1.55) * Math.min(1.2, powerMult);
+        double vertical = sec.getDouble("vertical-boost", 0.25);
+        int safeFallSec = sec.getInt("safe-fall-seconds", 3);
+        int particles = sec.getInt("particles", 26);
+
+        Vector dir = player.getLocation().getDirection().normalize();
+        Vector vel = dir.multiply(dashPower);
+        vel.setY(Math.max(0.18, Math.min(0.65, vel.getY() + vertical)));
+        player.setVelocity(vel);
+        player.setFallDistance(0f);
+        markSafeFall(player, safeFallSec);
+
+        World world = player.getWorld();
+        world.spawnParticle(Particle.CLOUD, player.getLocation().add(0, 0.8, 0), particles / 2, 0.35, 0.35, 0.35, 0.08);
+        world.spawnParticle(Particle.END_ROD, player.getLocation().add(0, 0.8, 0), particles / 2, 0.3, 0.3, 0.3, 0.06);
+        world.playSound(player.getLocation(), Sound.ENTITY_BREEZE_SLIDE, 1.0f, 1.25f);
+        return true;
+    }
+
+    private boolean castDashHurricane(Player player, ConfigurationSection sec, double powerMult) {
+        double range = sec.getDouble("range", 6.0);
+        double knockback = sec.getDouble("knockback", 1.45);
+        double damage = sec.getDouble("damage", 6.5) * powerMult;
+        double dashPower = sec.getDouble("dash-power", 1.75) * Math.min(1.2, powerMult);
+        double vertical = sec.getDouble("vertical-boost", 0.65);
+        int safeFallSec = sec.getInt("safe-fall-seconds", 5);
+        int particles = sec.getInt("particles", 70);
+
+        Location center = player.getLocation().add(0, 0.6, 0);
+        World world = player.getWorld();
+        spawnRingParticles(world, center, Particle.CLOUD, range * 0.8, particles / 2);
+        spawnRingParticles(world, center, Particle.END_ROD, range, particles / 2);
+        world.playSound(center, Sound.ENTITY_BREEZE_WIND_BURST, 1.1f, 0.95f);
+
+        for (Entity entity : player.getNearbyEntities(range, range, range)) {
+            if (!protectionChecker.canAffectHostile(player, entity)) {
+                continue;
+            }
+            LivingEntity target = (LivingEntity) entity;
+            target.damage(damage, player);
+            Vector push = target.getLocation().toVector().subtract(center.toVector()).normalize().multiply(knockback).setY(0.5);
+            target.setVelocity(push);
+        }
+
+        Vector dir = player.getLocation().getDirection().setY(0);
+        if (dir.lengthSquared() > 1e-4) {
+            dir.normalize().multiply(dashPower);
+        }
+        player.setVelocity(dir.setY(vertical));
+        player.setFallDistance(0f);
+        markSafeFall(player, safeFallSec);
+
+        // Lädt Doppelsprung sofort wieder auf
+        if (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE) {
+            doubleJumpReady.add(player.getUniqueId());
+            player.setAllowFlight(true);
+        }
+        return true;
     }
 
     private boolean castInfernoWave(Player player, ConfigurationSection sec, double powerMult) {
@@ -479,33 +653,33 @@ public final class AbilityManager {
         target.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, durationSec * 20, resAmp));
     }
 
-    private boolean castVoltDash(Player player, ConfigurationSection sec, double powerMult) {
-        double dashPower = sec.getDouble("dash-power", 1.25) * Math.min(1.2, powerMult);
-        double vertical = sec.getDouble("vertical-boost", 0.35);
-        double impactRange = sec.getDouble("impact-range", 3.5);
-        double damage = sec.getDouble("damage", 3.5) * powerMult;
-        int particles = sec.getInt("particles", 28);
+    private boolean castVoltArc(Player player, ConfigurationSection sec, double powerMult) {
+        double range = sec.getDouble("range", 8.5);
+        int slowSec = sec.getInt("slow-seconds", 2);
+        double damage = sec.getDouble("damage", 4.5) * powerMult;
+        int particles = sec.getInt("particles", 30);
 
-        Vector dir = player.getLocation().getDirection().normalize();
-        Vector vel = dir.multiply(dashPower).setY(Math.max(0.2, Math.min(0.6, vertical)));
-        player.setVelocity(vel);
-
+        Location eye = player.getEyeLocation();
+        Vector dir = eye.getDirection().normalize();
         World world = player.getWorld();
-        world.spawnParticle(Particle.ELECTRIC_SPARK, player.getLocation().add(0, 1.0, 0), particles, 0.5, 0.5, 0.5, 0.15);
-        world.playSound(player.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1.0f, 1.4f);
+        for (int i = 1; i <= 8; i++) {
+            Location point = eye.clone().add(dir.clone().multiply(i * (range / 8.0)));
+            world.spawnParticle(Particle.ELECTRIC_SPARK, point, Math.max(3, particles / 8), 0.25, 0.25, 0.25, 0.08);
+        }
+        world.playSound(player.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.6f, 1.6f);
 
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (!player.isOnline()) {
-                return;
+        for (Entity entity : player.getNearbyEntities(range, range, range)) {
+            if (!protectionChecker.canAffectHostile(player, entity)) {
+                continue;
             }
-            Location impact = player.getLocation().add(0, 0.5, 0);
-            world.spawnParticle(Particle.ELECTRIC_SPARK, impact, particles, 0.9, 0.4, 0.9, 0.2);
-            for (Entity entity : player.getNearbyEntities(impactRange, impactRange, impactRange)) {
-                if (protectionChecker.canAffectHostile(player, entity)) {
-                    ((LivingEntity) entity).damage(damage, player);
-                }
+            Vector toEntity = entity.getLocation().toVector().subtract(player.getLocation().toVector());
+            if (toEntity.lengthSquared() < 0.01 || toEntity.normalize().dot(dir) > 0.45) {
+                LivingEntity target = (LivingEntity) entity;
+                target.damage(damage, player);
+                target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, slowSec * 20, 1));
+                world.spawnParticle(Particle.ELECTRIC_SPARK, target.getLocation().add(0, 1.0, 0), 15, 0.3, 0.4, 0.3, 0.1);
             }
-        }, 7L);
+        }
         return true;
     }
 
@@ -574,7 +748,6 @@ public final class AbilityManager {
         dest.setYaw(player.getLocation().getYaw());
         dest.setPitch(player.getLocation().getPitch());
 
-        // Stelle sicher, dass Zielort sicher, begehbar und nicht in einer Safe-Zone liegt
         Location safeDest = findSafeTeleportLocation(dest);
         if (safeDest == null || protectionChecker.isInSafeZone(safeDest)) {
             configManager.send(player, "ability.invalid-target");

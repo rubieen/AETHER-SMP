@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Erstellt und steuert das einheitliche AetherSMP-GUI-System.
+ * Erstellt und steuert das einheitliche AetherSMP-Gem-GUI-System.
  */
 public final class GuiManager {
 
@@ -62,19 +62,23 @@ public final class GuiManager {
     public void openMainMenu(Player player) {
         PlayerProfile profile = playerDataManager.getProfile(player);
         if (!profile.hasArtifact()) {
-            openSelectionMenu(player);
-            return;
+            if (artifactManager.getSelectionMode() == ArtifactManager.SelectionMode.RANDOM_ON_FIRST_JOIN) {
+                artifactManager.assignRandomArtifact(player);
+            } else {
+                openSelectionMenu(player);
+                return;
+            }
         }
 
         ArtifactDefinition def = artifactManager.getDefinition(profile.getArtifact());
         LevelRequirement curReq = levelingManager.getRequirement(profile.getLevel());
         AetherMenuHolder holder = new AetherMenuHolder(AetherMenuType.MAIN);
         Inventory inv = Bukkit.createInventory(holder, 36,
-                configManager.parse("<gradient:#63E6FF:#D9C589><bold>AETHER ARTEFAKT</bold></gradient>"));
+                configManager.parse("<gradient:#63E6FF:#D9C589><bold>AETHER GEM</bold></gradient>"));
         holder.setInventory(inv);
         fillBorder(inv);
 
-        // Artefakt-Übersicht (Slot 13)
+        // Gem-Übersicht (Slot 13)
         List<String> artLore = new ArrayList<>();
         artLore.add("<dark_gray>Element: <white>" + def.element());
         artLore.add("<gray>Stufe: <gold>" + profile.getLevel() + " – " + curReq.title());
@@ -89,58 +93,59 @@ public final class GuiManager {
                 "noop"
         ));
 
-        // Energie-Anzeige (Slot 11)
+        // Energie = Level-Fortschritt (Slot 11)
         double energy = profile.getEnergy();
-        double maxEnergy = energyManager.getMaxEnergy();
-        String energyBar = EnergyManager.buildProgressBar(energy, maxEnergy, 10, "<aqua>■", "<dark_gray>■");
+        double maxOrNext = profile.getLevel() < 5
+                ? levelingManager.getRequirement(profile.getLevel() + 1).requiredXp()
+                : energyManager.getMaxEnergy();
+        String energyBar = EnergyManager.buildProgressBar(energy, maxOrNext, 10, "<aqua>■", "<dark_gray>■");
         inv.setItem(11, itemManager.createGuiIcon(
                 "icon_energy",
-                "<aqua><bold>Artefakt-Energie</bold>",
+                "<aqua><bold>Gem-Energie (Level)</bold>",
                 List.of(
-                        "<gray>Vorrat: <aqua>" + String.format("%.0f", energy) + "<dark_gray>/<white>" + String.format("%.0f", maxEnergy),
+                        "<gray>Gesammelt: <aqua>" + String.format("%.0f", energy) + "<dark_gray>/<white>" + String.format("%.0f", maxOrNext),
                         energyBar,
-                        "",
+                        "<dark_gray>Fähigkeiten kosten keine Energie!",
                         "<dark_gray>Klicke zum Umschalten der Bossbar"
                 ),
                 "toggle_bossbar"
         ));
 
-        // XP & Fortschritt (Slot 15)
-        List<String> xpLore = new ArrayList<>();
-        xpLore.add("<gray>Aktuelle Artefakt-XP: <gold>" + profile.getArtifactXp());
+        // Level-Status (Slot 15)
+        List<String> lvlLore = new ArrayList<>();
+        lvlLore.add("<gray>Aktuelle Stufe: <gold>" + profile.getLevel() + " (" + curReq.title() + ")");
         if (profile.getLevel() < 5) {
             LevelRequirement nextReq = levelingManager.getRequirement(profile.getLevel() + 1);
-            String xpBar = EnergyManager.buildProgressBar(profile.getArtifactXp(), nextReq.requiredXp(), 10, "<gold>■", "<dark_gray>■");
-            xpLore.add("<gray>Nächste Stufe: <white>" + nextReq.requiredXp() + " XP");
-            xpLore.add(xpBar);
+            lvlLore.add("<gray>Nächste Stufe: <white>" + nextReq.requiredXp() + " Energie");
+            lvlLore.add("<gray>" + nextReq.summary());
         } else {
-            xpLore.add("<green>Maximale Entwicklungsstufe erreicht!");
+            lvlLore.add("<green>Maximale Gem-Stufe erreicht!");
         }
-        inv.setItem(15, itemManager.createGuiIcon("icon_xp", "<gold><bold>Fortschritt & XP</bold>", xpLore, "noop"));
+        inv.setItem(15, itemManager.createGuiIcon("icon_xp", "<gold><bold>Gem-Entwicklung</bold>", lvlLore, "noop"));
 
-        // Navigation Buttons (Reihe 3: Slots 20, 22, 24, 25)
+        // Navigation Buttons
         inv.setItem(20, itemManager.createGuiIcon(
                 "icon_abilities",
                 "<aqua><bold>Fähigkeiten</bold>",
-                List.of("<gray>Alle Passiv-, Aktiv- und", "<gray>Ultimate-Fähigkeiten ansehen."),
+                List.of("<gray>Passiv, Aktiv & Ultimate ansehen", "<gray>(Nur Abklingzeit, 0 Energie)."),
                 "open_abilities"
         ));
         inv.setItem(22, itemManager.createGuiIcon(
                 "icon_upgrade",
                 "<gold><bold>Verbesserung</bold>",
-                List.of("<gray>Artefakt mit XP & Materialien", "<gray>auf die nächste Stufe heben."),
+                List.of("<gray>Gem mit Energie & Materialien", "<gray>auf die nächste Stufe heben."),
                 "open_upgrade"
         ));
         inv.setItem(24, itemManager.createGuiIcon(
                 "icon_quests",
                 "<green><bold>Quests</bold>",
-                List.of("<gray>Laufende Aufgaben & Belohnungen", "<gray>für Artefakt-XP einsehen."),
+                List.of("<gray>Aufgaben für Gem-Energie", "<gray>und Splitter abschließen."),
                 "open_quests"
         ));
         inv.setItem(31, itemManager.createGuiIcon(
                 "icon_info",
                 "<yellow><bold>Informationen</bold>",
-                List.of("<gray>Steuerung & Hinweise zum", "<gray>Aether-SMP-System."),
+                List.of("<gray>Steuerung & Hinweise zum", "<gray>Aether-Gem-System."),
                 "open_info"
         ));
         inv.setItem(35, itemManager.createGuiIcon("icon_close", "<red><bold>Schließen</bold>", List.of("<gray>Menü schließen"), "close"));
@@ -151,13 +156,13 @@ public final class GuiManager {
     public void openSelectionMenu(Player player) {
         AetherMenuHolder holder = new AetherMenuHolder(AetherMenuType.SELECT);
         Inventory inv = Bukkit.createInventory(holder, 27,
-                configManager.parse("<gradient:#63E6FF:#D9C589><bold>ARTEFAKT WÄHLEN</bold></gradient>"));
+                configManager.parse("<gradient:#63E6FF:#D9C589><bold>GEM WÄHLEN</bold></gradient>"));
         holder.setInventory(inv);
         fillBorder(inv);
 
-        int[] slots = {10, 11, 12, 14, 15, 16};
+        int[] slots = {10, 11, 12, 13, 14, 15, 16};
         ArtifactType[] types = ArtifactType.values();
-        for (int i = 0; i < types.length; i++) {
+        for (int i = 0; i < types.length && i < slots.length; i++) {
             ArtifactDefinition def = artifactManager.getDefinition(types[i]);
             List<String> lore = new ArrayList<>();
             lore.add("<dark_gray>Element: <white>" + def.element());
@@ -182,13 +187,13 @@ public final class GuiManager {
     public void openAbilitiesMenu(Player player) {
         PlayerProfile profile = playerDataManager.getProfile(player);
         if (!profile.hasArtifact()) {
-            openSelectionMenu(player);
+            openMainMenu(player);
             return;
         }
         ArtifactType type = profile.getArtifact();
         AetherMenuHolder holder = new AetherMenuHolder(AetherMenuType.ABILITIES);
         Inventory inv = Bukkit.createInventory(holder, 27,
-                configManager.parse("<gradient:#63E6FF:#8E5BFF><bold>FÄHIGKEITEN</bold></gradient>"));
+                configManager.parse("<gradient:#63E6FF:#8E5BFF><bold>GEM-FÄHIGKEITEN</bold></gradient>"));
         holder.setInventory(inv);
         fillBorder(inv);
 
@@ -213,15 +218,9 @@ public final class GuiManager {
                 ? "<green>Status: Freigeschaltet"
                 : "<red>Status: Gesperrt (Stufe " + abilitySlot.getUnlockLevel() + ")");
         if (abilitySlot != AbilitySlot.PASSIVE && sec != null) {
-            double baseCost = sec.getDouble("energy-cost", 15.0);
-            double costMult = profile.getLevel() >= 3
-                    ? configManager.getAbilitiesConfig().getDouble("scaling.level3-energy-cost-multiplier", 0.90)
-                    : 1.0;
-            double cdMult = profile.getLevel() >= 4
-                    ? configManager.getAbilitiesConfig().getDouble("scaling.level4-cooldown-multiplier", 0.85)
-                    : 1.0;
-            lore.add("<aqua>Energiekosten: <white>" + String.format("%.0f", baseCost * costMult));
-            lore.add("<yellow>Abklingzeit: <white>" + String.format("%.1f", sec.getDouble("cooldown-seconds", 12.0) * cdMult) + "s");
+            double effectiveCd = abilityManager.getEffectiveCooldownSeconds(profile, sec, abilitySlot);
+            lore.add("<yellow>Abklingzeit: <white>" + String.format("%.1f", effectiveCd) + "s");
+            lore.add("<aqua>Energiekosten: <green>Keine (Nur Cooldown)");
         }
         lore.add("");
         lore.add("<gray>" + desc);
@@ -230,7 +229,7 @@ public final class GuiManager {
         String action = (unlocked && abilitySlot != AbilitySlot.PASSIVE) ? "cast_" + abilitySlot.name() : "noop";
         if (unlocked && abilitySlot != AbilitySlot.PASSIVE) {
             lore.add("");
-            lore.add("<aqua>Klicke hier oder nutze dein Artefakt-Item!");
+            lore.add("<aqua>Klicke hier oder nutze dein Gem-Item!");
         }
         inv.setItem(slotIndex, itemManager.createGuiIcon(
                 icon,
@@ -243,12 +242,12 @@ public final class GuiManager {
     public void openUpgradeMenu(Player player) {
         PlayerProfile profile = playerDataManager.getProfile(player);
         if (!profile.hasArtifact()) {
-            openSelectionMenu(player);
+            openMainMenu(player);
             return;
         }
         AetherMenuHolder holder = new AetherMenuHolder(AetherMenuType.UPGRADE);
         Inventory inv = Bukkit.createInventory(holder, 27,
-                configManager.parse("<gradient:#F5B841:#63E6FF><bold>ARTEFAKT VERBESSERN</bold></gradient>"));
+                configManager.parse("<gradient:#F5B841:#63E6FF><bold>GEM VERBESSERN</bold></gradient>"));
         holder.setInventory(inv);
         fillBorder(inv);
 
@@ -257,7 +256,7 @@ public final class GuiManager {
         inv.setItem(11, itemManager.createGuiIcon(
                 artifactManager.getDefinition(profile.getArtifact()).modelId(),
                 "<gold><bold>Aktuelle Stufe: " + currentLevel + " (" + curReq.title() + ")</bold>",
-                List.of("<gray>" + curReq.summary(), "", "<gray>Artefakt-XP: <gold>" + profile.getArtifactXp()),
+                List.of("<gray>" + curReq.summary(), "", "<gray>Gem-Energie: <aqua>" + String.format("%.0f", profile.getEnergy())),
                 "noop"
         ));
 
@@ -265,26 +264,27 @@ public final class GuiManager {
             inv.setItem(15, itemManager.createGuiIcon(
                     "icon_unlocked",
                     "<green><bold>Meisterstufe erreicht</bold>",
-                    List.of("<gray>Dein Artefakt ist vollständig entwickelt!"),
+                    List.of("<gray>Dein Gem ist vollständig entwickelt!"),
                     "noop"
             ));
         } else {
             LevelRequirement nextReq = levelingManager.getRequirement(currentLevel + 1);
-            boolean hasXp = profile.getArtifactXp() >= nextReq.requiredXp();
+            boolean hasEnergy = profile.getEnergy() + 1e-6 >= nextReq.requiredXp();
             boolean hasMats = itemManager.hasMaterials(player, nextReq.requiredMaterials());
 
             List<String> lore = new ArrayList<>();
             lore.add("<gray>Ziel: <gold>Stufe " + nextReq.level() + " – " + nextReq.title());
             lore.add("<gray>" + nextReq.summary());
             lore.add("");
-            lore.add((hasXp ? "<green>✔ " : "<red>✘ ") + "Artefakt-XP: <white>" + profile.getArtifactXp() + " / " + nextReq.requiredXp());
+            lore.add((hasEnergy ? "<green>✔ " : "<red>✘ ") + "Gem-Energie: <white>"
+                    + String.format("%.0f", profile.getEnergy()) + " / " + nextReq.requiredXp());
             for (Map.Entry<AetherItemType, Integer> e : nextReq.requiredMaterials().entrySet()) {
                 int owned = itemManager.countMaterial(player, e.getKey());
                 boolean ok = owned >= e.getValue();
                 lore.add((ok ? "<green>✔ " : "<red>✘ ") + e.getKey().getDisplayName() + ": <white>" + owned + " / " + e.getValue());
             }
             lore.add("");
-            lore.add(hasXp && hasMats ? "<green><bold>Klicken zum Verbessern!" : "<red>Anforderungen noch nicht erfüllt");
+            lore.add(hasEnergy && hasMats ? "<green><bold>Klicken zum Verbessern!" : "<red>Anforderungen noch nicht erfüllt");
 
             inv.setItem(15, itemManager.createGuiIcon(
                     "icon_upgrade",
@@ -321,7 +321,7 @@ public final class GuiManager {
             lore.add(done
                     ? "<green>Status: Abgeschlossen"
                     : "<aqua>Fortschritt: <white>" + prog + " / " + q.targetAmount());
-            lore.add("<gold>Belohnung: <white>" + q.rewardXp() + " XP, " + String.format("%.0f", q.rewardEnergy()) + " Energie");
+            lore.add("<gold>Belohnung: <aqua>" + String.format("%.0f", q.rewardEnergy()) + " Energie");
             inv.setItem(slots[idx++], itemManager.createGuiIcon(
                     done ? "icon_unlocked" : "icon_quests",
                     (done ? "<green>" : "<yellow>") + "<bold>" + q.name() + "</bold>",
@@ -338,7 +338,7 @@ public final class GuiManager {
     public void openInfoMenu(Player player) {
         AetherMenuHolder holder = new AetherMenuHolder(AetherMenuType.INFO);
         Inventory inv = Bukkit.createInventory(holder, 27,
-                configManager.parse("<gradient:#63E6FF:#D9C589><bold>AETHER HANDBUCH</bold></gradient>"));
+                configManager.parse("<gradient:#63E6FF:#D9C589><bold>AETHER GEM-HANDBUCH</bold></gradient>"));
         holder.setInventory(inv);
         fillBorder(inv);
 
@@ -346,28 +346,30 @@ public final class GuiManager {
                 "icon_abilities",
                 "<aqua><bold>Fähigkeiten auslösen</bold>",
                 List.of(
-                        "<gray>Halte dein Artefakt in der Hand:",
+                        "<gray>Halte deinen Gem in Offhand oder Haupthand:",
                         "<aqua>Rechtsklick: <white>Aktiv 1 (ab Stufe 2)",
-                        "<gold>Shift + Rechtsklick: <white>Ultimate (ab Stufe 5)"
+                        "<gold>Shift + Rechtsklick: <white>Ultimate (ab Stufe 5)",
+                        "<gray>Dash-Gem Passiv: <white>2x Leertaste = Doppelsprung!"
                 ),
                 "noop"
         ));
         inv.setItem(13, itemManager.createGuiIcon(
                 "icon_energy",
-                "<aqua><bold>Energie sammeln</bold>",
+                "<aqua><bold>Energie = Level</bold>",
                 List.of(
-                        "<gray>Energie regeneriert sich langsam von selbst.",
-                        "<gray>Weitere Quellen: Mobs, Quests, neue Biome,",
-                        "<gray>Server-Events und Energiekerne."
+                        "<gray>Fähigkeiten kosten KEINE Energie,",
+                        "<gray>sondern haben nur eine Abklingzeit!",
+                        "<gray>Sammle Energie über Mobs, Quests,",
+                        "<gray>Biome, Events & Energiekerne."
                 ),
                 "noop"
         ));
         inv.setItem(15, itemManager.createGuiIcon(
                 "icon_xp",
-                "<gold><bold>Artefakt-Entwicklung</bold>",
+                "<gold><bold>Gem-Entwicklung</bold>",
                 List.of(
-                        "<gray>Artefakt-XP sind getrennt von Minecraft-XP.",
-                        "<gray>Nutze <white>/artifact upgrade<gray> für Stufen 1–5."
+                        "<gray>Jeder Spieler startet mit einem zufälligen Gem.",
+                        "<gray>Nutze <white>/gem upgrade<gray> für Stufen 1–5."
                 ),
                 "noop"
         ));

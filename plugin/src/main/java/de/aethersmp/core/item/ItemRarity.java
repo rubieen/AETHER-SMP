@@ -1,13 +1,13 @@
 package de.aethersmp.core.item;
 
 /**
- * Seltenheitsstufen für eigene Items und Artefakte.
+ * Seltenheitsstufen für eigene Items und Gems.
  */
 public enum ItemRarity {
     UNCOMMON("Ungewöhnlich", "#55FF88"),
     RARE("Selten", "#55CCFF"),
     EPIC("Episch", "#C778FF"),
-    ARTIFACT("Artefakt", "#F5B841");
+    ARTIFACT("Gem", "#F5B841");
 
     private final String label;
     private final String hexColor;

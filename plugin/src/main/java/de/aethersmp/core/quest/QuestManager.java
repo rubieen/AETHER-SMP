@@ -5,7 +5,6 @@ import de.aethersmp.core.config.ConfigManager;
 import de.aethersmp.core.energy.EnergyManager;
 import de.aethersmp.core.item.AetherItemType;
 import de.aethersmp.core.item.ItemManager;
-import de.aethersmp.core.leveling.LevelingManager;
 import de.aethersmp.core.playerdata.PlayerDataManager;
 import de.aethersmp.core.playerdata.PlayerProfile;
 import org.bukkit.Material;
@@ -25,7 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Verwaltet Quest-Definitionen, Fortschritt pro Spieler und Belohnungen.
+ * Verwaltet Quest-Definitionen, Fortschritt pro Spieler und Energie-/Material-Belohnungen.
  */
 public final class QuestManager {
 
@@ -33,7 +32,6 @@ public final class QuestManager {
     private final ConfigManager configManager;
     private final PlayerDataManager playerDataManager;
     private final EnergyManager energyManager;
-    private final LevelingManager levelingManager;
     private final ItemManager itemManager;
 
     private final Map<String, QuestDefinition> quests = new LinkedHashMap<>();
@@ -43,14 +41,12 @@ public final class QuestManager {
             ConfigManager configManager,
             PlayerDataManager playerDataManager,
             EnergyManager energyManager,
-            LevelingManager levelingManager,
             ItemManager itemManager
     ) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.playerDataManager = playerDataManager;
         this.energyManager = energyManager;
-        this.levelingManager = levelingManager;
         this.itemManager = itemManager;
     }
 
@@ -80,8 +76,8 @@ public final class QuestManager {
                     targetKeys.add(trimmed);
                 }
             }
-            int rewardXp = Math.max(0, qSec.getInt("rewards.xp", 50));
-            double rewardEnergy = Math.max(0.0, qSec.getDouble("rewards.energy", 15.0));
+            int rewardXp = Math.max(0, qSec.getInt("rewards.xp", 0));
+            double rewardEnergy = Math.max(0.0, qSec.getDouble("rewards.energy", 50.0));
             Map<AetherItemType, Integer> rewardItems = new EnumMap<>(AetherItemType.class);
             ConfigurationSection itemsSec = qSec.getConfigurationSection("rewards.items");
             if (itemsSec != null) {
@@ -150,8 +146,7 @@ public final class QuestManager {
         profile.setQuestProgress(quest.id(), next);
         if (next >= quest.targetAmount()) {
             profile.markQuestCompleted(quest.id());
-            levelingManager.addArtifactXp(player, quest.rewardXp());
-            energyManager.addEnergy(player, quest.rewardEnergy());
+            energyManager.addEnergy(player, quest.rewardEnergy() + quest.rewardXp());
             for (Map.Entry<AetherItemType, Integer> entry : quest.rewardItems().entrySet()) {
                 ItemStack reward = itemManager.createMaterialItem(entry.getKey(), entry.getValue());
                 Map<Integer, ItemStack> overflow = player.getInventory().addItem(reward);
